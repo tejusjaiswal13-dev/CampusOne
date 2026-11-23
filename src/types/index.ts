@@ -300,3 +300,58 @@ export interface BookmarkItem {
   date: string;
   createdAt: string;
 }
+
+export type TimetableDay =
+  | "Monday"
+  | "Tuesday"
+  | "Wednesday"
+  | "Thursday"
+  | "Friday"
+  | "Saturday";
+
+export interface TimetableSlot {
+  id: string;
+  day: TimetableDay;
+  startTime: string; // "09:30" (24h)
+  endTime: string;
+  subjectCode: string;
+  subjectName: string;
+  facultyName: string;
+  room: string;
+  type: "Lecture" | "Practical Lab" | "Tutorial" | "Seminar" | "Workshop";
+  building?: string;
+}
+
+export interface TimetableDiff {
+  added: TimetableSlot[];
+  removed: TimetableSlot[];
+  changed: { before: TimetableSlot; after: TimetableSlot }[];
+  facultyAdded: string[];
+  facultyRemoved: string[];
+}
+
+export interface Timetable {
+  id: string; // `${departmentCode}-${course}-${semester}`
+  departmentCode: string;
+  course: string;
+  semester: number;
+  slots: TimetableSlot[];
+  version: number;
+  updatedAt: string;
+}
+
+export interface TimetableImport {
+  id: string;
+  departmentCode: string;
+  course: string;
+  semester: number;
+  rawText: string;
+  extracted: TimetableSlot[];
+  errors: { line: number; message: string }[];
+  diff: TimetableDiff;
+  unmatchedFaculty: string[];
+  status: "PENDING_REVIEW" | "APPLIED" | "REJECTED";
+  createdBy: string;
+  reviewedBy?: string;
+  createdAt: string;
+}
