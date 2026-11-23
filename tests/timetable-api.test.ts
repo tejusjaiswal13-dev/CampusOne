@@ -202,3 +202,107 @@ describe("upgrading an existing database", () => {
     expect(f.store.all<Timetable>("timetables")).toEqual(before);
   });
 });
+
+describe("review fixes", () => {
+  const addFaculty = (name: string, status: "ACTIVE" | "PENDING") => {
+    const id = `fac-${name.replace(/\W+/g, "-")}-${status}`;
+    const u = {
+      ...f.faculty,
+      id,
+      name,
+      email: `${id}@example.test`,
+      assignedClasses: undefined,
+    } as User;
+    f.store.put("users", u);
+    f.store.db
+      .prepare("INSERT INTO accounts VALUES(?,?,?)")
+      .run(id, "x", status);
+    return u;
+  };
+  const row = (day: string, start: string, end: string, room = "R-1") =>
+    `${day} | ${start}-${end} | BCA-502 | DBMS | Dr. Pradeep Kumar | ${room}`;
+  const facultyNotes = () =>
+    f.store
+      .all<InAppNotification>("notifications")
+      .filter((n) => n.userId === f.faculty.id).length;
+
+  it("never matches a PENDING account with the same name", async () => {
+    const impostor = addFaculty("Dr. Pradeep Kumar", "PENDING");
+    const r = await importAs(f.hod, {
+      rawText: row("Mon", "09:30", "10:30"),
+    }).expect(201);
+    expect(r.body.unmatchedFaculty).toEqual([]);
+    await decide(f.hod, r.body.id, "APPROVE").expect(200);
+    expect(facultyNow().some((c) => c.subjectCode === "BCA-502")).toBe(true);
+    expect(
+      f.store.get<User>("users", impostor.id)!.assignedClasses ?? [],
+    ).toEqual([]);
+  });
+
+  it("flags two active faculty with the same name as ambiguous and assigns neither", async () => {
+    const twin = addFaculty("Pradeep Kumar", "ACTIVE");
+    const r = await importAs(f.hod, {
+      rawText: row("Mon", "09:30", "10:30"),
+    }).expect(201);
+    expect(r.body.ambiguousFaculty).toEqual(["Dr. Pradeep Kumar"]);
+    expect(r.body.unmatchedFaculty).toEqual([]);
+    await decide(f.hod, r.body.id, "APPROVE").expect(200);
+    expect(
+      facultyNow().some(
+        (c) => c.course === "BCA" && c.subjectCode === "BCA-502",
+      ),
+    ).toBe(false);
+    expect(f.store.get<User>("users", twin.id)!.assignedClasses ?? []).toEqual(
+      [],
+    );
+  });
+
+  it("applies the faculty matched at analysis, not a re-match at approval", async () => {
+    const r = await importAs(f.hod, {
+      rawText: row("Mon", "09:30", "10:30"),
+    }).expect(201);
+    addFaculty("Dr. Pradeep Kumar", "ACTIVE");
+    await decide(f.hod, r.body.id, "APPROVE").expect(200);
+    expect(facultyNow().some((c) => c.subjectCode === "BCA-502")).toBe(true);
+  });
+
+  it("refuses an older import once the timetable has changed since analysis (409)", async () => {
+    const a = await importAs(f.hod, {
+      rawText: row("Mon", "09:30", "10:30"),
+    }).expect(201);
+    const b = await importAs(f.hod, {
+      rawText: row("Tue", "09:30", "10:30"),
+    }).expect(201);
+    await decide(f.hod, b.body.id, "APPROVE").expect(200);
+    await decide(f.hod, a.body.id, "APPROVE").expect(409);
+    const tt = (await getTimetable(f.student).expect(200)).body as Timetable[];
+    expect(tt[0].slots[0].day).toBe("Tuesday");
+  });
+
+  it("notifies the faculty member when a class moves to another time", async () => {
+    const a = await importAs(f.hod, {
+      rawText: row("Mon", "09:30", "10:30"),
+    }).expect(201);
+    await decide(f.hod, a.body.id, "APPROVE").expect(200);
+    const before = facultyNotes();
+    const b = await importAs(f.hod, {
+      rawText: row("Fri", "15:30", "16:30"),
+    }).expect(201);
+    await decide(f.hod, b.body.id, "APPROVE").expect(200);
+    expect(facultyNotes()).toBe(before + 1);
+  });
+
+  it("updates the assigned room when only the room changes", async () => {
+    const a = await importAs(f.hod, {
+      rawText: row("Mon", "09:30", "10:30", "R-1"),
+    }).expect(201);
+    await decide(f.hod, a.body.id, "APPROVE").expect(200);
+    const b = await importAs(f.hod, {
+      rawText: row("Mon", "09:30", "10:30", "R-9"),
+    }).expect(201);
+    await decide(f.hod, b.body.id, "APPROVE").expect(200);
+    expect(facultyNow().find((c) => c.subjectCode === "BCA-502")!.room).toBe(
+      "R-9",
+    );
+  });
+});

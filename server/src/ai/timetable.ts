@@ -132,15 +132,17 @@ export function matchFaculty(names: string[], users: User[]) {
   const faculty = users.filter((u) => u.role === "FACULTY");
   const matched: Record<string, string> = {};
   const unmatched: string[] = [];
+  const ambiguous: string[] = [];
   for (const name of new Set(names)) {
     const key = normaliseName(name);
-    const hit = key
-      ? faculty.find((u) => normaliseName(u.name) === key)
-      : undefined;
-    if (hit) matched[name] = hit.id;
+    const hits = key
+      ? faculty.filter((u) => normaliseName(u.name) === key)
+      : [];
+    if (hits.length === 1) matched[name] = hits[0].id;
+    else if (hits.length > 1) ambiguous.push(name);
     else unmatched.push(name);
   }
-  return { matched, unmatched };
+  return { matched, unmatched, ambiguous };
 }
 
 const comparable = (s: TimetableSlot) =>
@@ -210,16 +212,18 @@ export const extractionPrompt =
 
 const unusable = () => new HttpError(502, "AI returned an unusable timetable");
 
-export async function extractSlots(
-  provider: AIProvider | null,
+async function extractWithModel(
+  provider: AIProvider,
   raw: string,
 ): Promise<ParseResult> {
-  if (!provider) return parseTimetableText(raw);
   let reply: string;
   try {
     reply = await provider.generate({
       system: extractionPrompt,
       input: `<<<TIMETABLE_TEXT\n${raw}\nTIMETABLE_TEXT>>>`,
+      // A full week is 25-40 rows; the default assistant limits would truncate it.
+      maxTokens: 4000,
+      timeoutMs: 30000,
     });
   } catch {
     throw new HttpError(502, "AI provider unavailable");
@@ -234,18 +238,35 @@ export async function extractSlots(
   } catch {
     throw unusable();
   }
-  const parsed = z.array(modelRow).min(1).max(200).safeParse(json);
-  if (!parsed.success) throw unusable();
+  // Some providers (OpenAI json_object mode) can only return an object.
+  const rows = Array.isArray(json)
+    ? json
+    : json &&
+        typeof json === "object" &&
+        Array.isArray((json as { slots?: unknown }).slots)
+      ? (json as { slots: unknown[] }).slots
+      : undefined;
+  if (!rows || rows.length === 0 || rows.length > 200) throw unusable();
   const slots: TimetableSlot[] = [];
   const errors: ParseResult["errors"] = [];
   const seen = new Set<string>();
-  parsed.data.forEach((row, index) => {
+  rows.forEach((candidate, index) => {
+    const line = index + 1;
+    const parsed = modelRow.safeParse(candidate);
+    if (!parsed.success) {
+      errors.push({
+        line,
+        message: parsed.error.issues[0]?.message ?? "Invalid row",
+      });
+      return;
+    }
+    const row = parsed.data;
     const day = resolveDay(row.day)!;
     const startTime = normaliseTime(row.startTime)!;
     const id = slotId(day, startTime);
     if (seen.has(id)) {
       errors.push({
-        line: index + 1,
+        line,
         message: `Duplicate slot for ${day} at ${startTime}`,
       });
       return;
@@ -263,5 +284,21 @@ export async function extractSlots(
       type: row.type,
     });
   });
+  if (!slots.length) throw unusable();
   return { slots, errors };
+}
+
+export async function extractSlots(
+  provider: AIProvider | null,
+  raw: string,
+): Promise<ParseResult> {
+  if (!provider) return parseTimetableText(raw);
+  try {
+    return await extractWithModel(provider, raw);
+  } catch (error) {
+    // If the AI fails but the text is already in the documented pipe format, use the parser.
+    const fallback = parseTimetableText(raw);
+    if (fallback.slots.length) return fallback;
+    throw error;
+  }
 }

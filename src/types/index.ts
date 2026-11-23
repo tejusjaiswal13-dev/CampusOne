@@ -302,12 +302,7 @@ export interface BookmarkItem {
 }
 
 export type TimetableDay =
-  | "Monday"
-  | "Tuesday"
-  | "Wednesday"
-  | "Thursday"
-  | "Friday"
-  | "Saturday";
+  "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
 
 export interface TimetableSlot {
   id: string;
@@ -350,6 +345,12 @@ export interface TimetableImport {
   errors: { line: number; message: string }[];
   diff: TimetableDiff;
   unmatchedFaculty: string[];
+  /** Names that match more than one active faculty account; nobody is assigned. */
+  ambiguousFaculty: string[];
+  /** Faculty name in the text -> user id, resolved when the import was analysed. */
+  facultyMap: Record<string, string>;
+  /** Version of the timetable this import was diffed against (0 = none). */
+  baseVersion: number;
   status: "PENDING_REVIEW" | "APPLIED" | "REJECTED";
   createdBy: string;
   reviewedBy?: string;

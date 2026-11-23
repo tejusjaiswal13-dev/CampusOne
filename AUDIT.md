@@ -31,7 +31,7 @@ The Android docs record a successful build on 23 October, but this audit could n
 
 - Seed content and user profiles are demonstrations, not official IPS announcements or verified live data. The app itself marks demo/offline mode.
 - No genuine attendance record source or calculation workflow was confirmed. Do not present attendance-like sample figures as actual results.
-- Timetable analysis (pasted text/CSV, optional AI extraction, diff, admin approval, faculty `assignedClasses` update) is implemented and covered by automated tests; the AI extraction path is verified only with a mocked provider, not a live key. Image/PDF OCR is not implemented. Human approval is required before any change.
+- Timetable analysis (pasted text, optional AI extraction, diff, admin approval, faculty `assignedClasses` update) is implemented and covered by automated tests; the AI extraction path is verified only with a mocked provider, not a live key. Image/PDF OCR is not implemented. Human approval is required before any change.
 - No live AI provider call, signed release APK, physical-phone install, notification delivery, or exhaustive penetration test was performed in this audit.
 - The candidate's roll-number clash with a seeded demo user remains documented in README/DEMO and needs an explanation in the viva.
 

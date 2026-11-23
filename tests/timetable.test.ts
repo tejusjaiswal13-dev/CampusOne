@@ -142,3 +142,16 @@ describe("diffTimetables", () => {
     });
   });
 });
+
+describe("matchFaculty ambiguity", () => {
+  it("reports a name shared by two faculty as ambiguous and assigns nobody", () => {
+    const users = [
+      person("Pradeep Kumar", "FACULTY"),
+      { ...person("Dr. Pradeep Kumar", "FACULTY"), id: "id-other" },
+    ];
+    const r = matchFaculty(["Dr. Pradeep Kumar"], users);
+    expect(r.matched).toEqual({});
+    expect(r.unmatched).toEqual([]);
+    expect(r.ambiguous).toEqual(["Dr. Pradeep Kumar"]);
+  });
+});

@@ -7,6 +7,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public details?: { errors?: { line: number; message: string }[] },
   ) {
     super(message);
   }
@@ -45,7 +46,7 @@ export async function api<T>(
       setToken(null);
       window.dispatchEvent(new Event("campus-session-expired"));
     }
-    throw new ApiError(response.status, data.error || "Request failed");
+    throw new ApiError(response.status, data.error || "Request failed", data);
   }
   return data as T;
 }

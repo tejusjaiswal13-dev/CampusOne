@@ -2,6 +2,10 @@ import { z } from "zod";
 export interface ModelRequest {
   system: string;
   input: string;
+  /** Output token cap; defaults to 1200 (short answers). */
+  maxTokens?: number;
+  /** Request timeout in ms; defaults to 8000. */
+  timeoutMs?: number;
 }
 export interface AIProvider {
   generate(request: ModelRequest): Promise<string>;
@@ -18,7 +22,7 @@ export function createProvider(
     throw new Error("Unsupported AI_PROVIDER");
   if (!/^[a-zA-Z0-9_.:-]+$/.test(model)) throw new Error("Invalid AI_MODEL");
   return {
-    async generate({ system, input }) {
+    async generate({ system, input, maxTokens = 1200, timeoutMs = 8000 }) {
       let url: string,
         headers: Record<string, string> = {
           "Content-Type": "application/json",
@@ -34,7 +38,7 @@ export function createProvider(
             { role: "user", content: input },
           ],
           response_format: { type: "json_object" },
-          max_completion_tokens: 1200,
+          max_completion_tokens: maxTokens,
           store: false,
         };
       } else if (provider === "gemini") {
@@ -45,7 +49,7 @@ export function createProvider(
           contents: [{ role: "user", parts: [{ text: input }] }],
           generationConfig: {
             responseMimeType: "application/json",
-            maxOutputTokens: 1200,
+            maxOutputTokens: maxTokens,
           },
         };
       } else {
@@ -56,14 +60,14 @@ export function createProvider(
           model,
           system,
           messages: [{ role: "user", content: input }],
-          max_tokens: 1200,
+          max_tokens: maxTokens,
         };
       }
       const response = await fetch(url, {
         method: "POST",
         headers,
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!response.ok) throw new Error("AI provider request failed"); // Never propagate provider bodies or credentials.
       const data: unknown = await response.json();

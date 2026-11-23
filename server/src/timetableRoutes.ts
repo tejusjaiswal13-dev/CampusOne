@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { HttpError, type AuthedResponse, type createApp } from "./app";
 import type { AIProvider } from "./ai/provider";
-import { diffTimetables, matchFaculty, extractSlots } from "./ai/timetable";
+import {
+  diffTimetables,
+  extractSlots,
+  matchFaculty,
+  normaliseName,
+} from "./ai/timetable";
 import { courseMatches } from "./permissions";
 import * as schema from "./schemas";
 import type {
@@ -44,6 +49,16 @@ export function mountTimetables(
       isRead: false,
       createdAt: new Date().toISOString(),
     });
+  // Only approved accounts may receive class assignments.
+  const activeFaculty = (dept: string) =>
+    store
+      .all<User>("users")
+      .filter(
+        (u) =>
+          u.departmentCode === dept &&
+          u.role === "FACULTY" &&
+          store.account(u.id)?.account_status === "ACTIVE",
+      );
 
   app.get("/api/timetables", (_req, res: AuthedResponse) => {
     const user = res.locals.user;
@@ -89,12 +104,9 @@ export function mountTimetables(
       "timetables",
       tableId(departmentCode, body.course, body.semester),
     );
-    const people = store
-      .all<User>("users")
-      .filter((u) => u.departmentCode === departmentCode);
-    const { unmatched } = matchFaculty(
+    const { matched, unmatched, ambiguous } = matchFaculty(
       slots.map((s) => s.facultyName),
-      people,
+      activeFaculty(departmentCode),
     );
     const record: TimetableImport = {
       id: randomUUID(),
@@ -106,6 +118,9 @@ export function mountTimetables(
       errors,
       diff: diffTimetables(current?.slots ?? [], slots),
       unmatchedFaculty: unmatched,
+      ambiguousFaculty: ambiguous,
+      facultyMap: matched,
+      baseVersion: current?.version ?? 0,
       status: "PENDING_REVIEW",
       createdBy: user.id,
       createdAt: new Date().toISOString(),
@@ -135,17 +150,28 @@ export function mountTimetables(
           }),
         );
       }
-      store.db.transaction(() => apply(imp, user))();
+      const current = store.get<Timetable>(
+        "timetables",
+        tableId(imp.departmentCode, imp.course, imp.semester),
+      );
+      if ((current?.version ?? 0) !== imp.baseVersion)
+        fail(
+          409,
+          "The timetable changed after this import was analysed. Analyse it again.",
+        );
+      store.db.transaction(() => apply(imp, user, current))();
       res.json(store.get<TimetableImport>("timetable_imports", id));
     },
   );
 
-  function apply(imp: TimetableImport, reviewer: User) {
+  function apply(
+    imp: TimetableImport,
+    reviewer: User,
+    old: Timetable | undefined,
+  ) {
     const { departmentCode: dept, course, semester } = imp;
-    const key = tableId(dept, course, semester);
-    const old = store.get<Timetable>("timetables", key);
     store.put<Timetable>("timetables", {
-      id: key,
+      id: tableId(dept, course, semester),
       departmentCode: dept,
       course,
       semester,
@@ -156,21 +182,26 @@ export function mountTimetables(
     const people = store
       .all<User>("users")
       .filter((u) => u.departmentCode === dept);
-    const faculty = people.filter((u) => u.role === "FACULTY");
-    const { matched } = matchFaculty(
-      imp.extracted.map((s) => s.facultyName),
-      faculty,
-    );
     const sameClass = (c: FacultyClassAssignment) =>
       c.course === course && c.semester === semester;
-    const codes = (list: FacultyClassAssignment[]) =>
+    const signature = (list: FacultyClassAssignment[]) =>
       list
-        .map((c) => c.subjectCode)
+        .map((c) => [c.subjectCode, c.subjectName, c.room].join("\u0000"))
         .sort()
         .join("|");
-    for (const person of faculty) {
+    // Faculty named in any added, removed or changed slot are affected even if
+    // their set of subjects is unchanged (for example a class moved to another day).
+    const touched = new Set(
+      [
+        ...imp.diff.added,
+        ...imp.diff.removed,
+        ...imp.diff.changed.flatMap((c) => [c.before, c.after]),
+      ].map((s) => normaliseName(s.facultyName)),
+    );
+    for (const person of people.filter((u) => u.role === "FACULTY")) {
+      // Use the matches resolved when the import was analysed, not a fresh lookup.
       const mine = imp.extracted.filter(
-        (s) => matched[s.facultyName] === person.id,
+        (s) => imp.facultyMap[s.facultyName] === person.id,
       );
       const previous = person.assignedClasses ?? [];
       const before = previous.filter(sameClass);
@@ -188,16 +219,18 @@ export function mountTimetables(
           studentCount: prior?.studentCount ?? 0,
         });
       }
-      if (codes(before) === codes(after)) continue;
-      store.put("users", {
-        ...person,
-        assignedClasses: [...previous.filter((c) => !sameClass(c)), ...after],
-      });
-      notify(
-        person.id,
-        "Timetable updated",
-        `Your ${course} semester ${semester} class assignments changed.`,
-      );
+      const changed = signature(before) !== signature(after);
+      if (changed)
+        store.put("users", {
+          ...person,
+          assignedClasses: [...previous.filter((c) => !sameClass(c)), ...after],
+        });
+      if (changed || touched.has(normaliseName(person.name)))
+        notify(
+          person.id,
+          "Timetable updated",
+          `Your ${course} semester ${semester} classes changed.`,
+        );
     }
     for (const student of people.filter(
       (u) =>

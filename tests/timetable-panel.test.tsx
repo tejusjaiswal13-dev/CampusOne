@@ -66,6 +66,9 @@ const imp: TimetableImport = {
     facultyRemoved: [],
   },
   unmatchedFaculty: ["Guest Visitor"],
+  ambiguousFaculty: [],
+  facultyMap: {},
+  baseVersion: 1,
   status: "PENDING_REVIEW",
   createdBy: "u1",
   createdAt: "2026-11-23T00:00:00Z",
@@ -154,5 +157,20 @@ describe("TimetableImportPanel", () => {
     render(<TimetableImportPanel />);
     expect(screen.getByText(/needs the server/i)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /analyse/i })).toBeNull();
+  });
+});
+
+describe("TimetableImportPanel 422 details", () => {
+  it("shows the per-line errors the server returned", async () => {
+    api.mockImplementation(async (_path: string, method?: string) => {
+      if (method === "POST")
+        throw Object.assign(new Error("No valid timetable rows"), {
+          details: { errors: [{ line: 2, message: 'Unknown day "Funday"' }] },
+        });
+      return [];
+    });
+    analyse();
+    expect(await screen.findByText(/Line 2/)).toBeTruthy();
+    expect(screen.getByText(/Funday/)).toBeTruthy();
   });
 });

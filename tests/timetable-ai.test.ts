@@ -112,3 +112,47 @@ describe("AI timetable extraction", () => {
     expect(generate).not.toHaveBeenCalled();
   });
 });
+
+describe("AI extraction hardening", () => {
+  it("accepts a JSON object wrapping the rows (OpenAI json_object mode)", async () => {
+    const generate = vi
+      .fn()
+      .mockResolvedValue(JSON.stringify({ slots: [goodRow] }));
+    const r = await post(generate).expect(201);
+    expect(r.body.extracted).toHaveLength(1);
+  });
+
+  it("keeps valid rows and reports the bad ones instead of rejecting everything", async () => {
+    const bad = {
+      ...goodRow,
+      day: "Tuesday",
+      startTime: "11:00",
+      endTime: "10:00",
+    };
+    const generate = vi.fn().mockResolvedValue(JSON.stringify([goodRow, bad]));
+    const r = await post(generate).expect(201);
+    expect(r.body.extracted).toHaveLength(1);
+    expect(r.body.errors).toHaveLength(1);
+    expect(r.body.errors[0].line).toBe(2);
+  });
+
+  it("falls back to the deterministic parser when the AI fails on pipe-format text", async () => {
+    const generate = vi.fn().mockRejectedValue(new Error("timeout"));
+    const piped =
+      "Mon | 09:30-10:30 | BCA-503 | Computer Networks | Dr. Pradeep Kumar | Room B-205";
+    const r = await post(generate, piped).expect(201);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(r.body.extracted[0].subjectCode).toBe("BCA-503");
+  });
+
+  it("asks the provider for enough output tokens and time for a full week", async () => {
+    const generate = vi.fn().mockResolvedValue(JSON.stringify([goodRow]));
+    await post(generate).expect(201);
+    const call = generate.mock.calls[0][0] as {
+      maxTokens?: number;
+      timeoutMs?: number;
+    };
+    expect(call.maxTokens).toBeGreaterThanOrEqual(4000);
+    expect(call.timeoutMs).toBeGreaterThanOrEqual(20000);
+  });
+});
