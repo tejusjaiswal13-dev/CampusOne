@@ -211,3 +211,14 @@ export const departmentUpdateSchema = z
     contactPhone: text.optional(),
   })
   .strict();
+export const timetableImportSchema = z
+  .object({
+    departmentCode: deptSchema.optional(),
+    course: text,
+    semester: z.number().int().min(1).max(12),
+    rawText: z.string().min(1).max(8000),
+  })
+  .strict();
+export const timetableDecisionSchema = z
+  .object({ decision: z.enum(["APPROVE", "REJECT"]) })
+  .strict();
