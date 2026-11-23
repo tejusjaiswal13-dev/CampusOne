@@ -40,6 +40,10 @@ DELETE /notices/:id and /events/:id: manager in scope. Events with registrations
 - DELETE /exams/:id, /career/:id, /calendar/:id — college admin.
 - PATCH /departments/:id — college admin, description/location/contact fields only.
 - POST /class_notices — faculty assigned course/semester/subject only. Server supplies author/department.
+- GET /timetables — own timetable (student), assigned classes' timetables (faculty), department (HOD) or all (college admin).
+- GET /timetables/imports — HOD/college admin; import history with diffs.
+- POST /timetables/imports — HOD/college admin: `{course, semester, rawText (max 8000), departmentCode?}`; HOD is limited to own department, college admin must pass `departmentCode`. Returns the extracted slots, diff and unmatched faculty as `PENDING_REVIEW` (201); 422 if no row is valid; 502 if the AI output is unusable.
+- POST /timetables/imports/:id/approval — `{decision: "APPROVE"|"REJECT"}`; 409 if already reviewed. APPROVE applies the timetable, rebuilds faculty `assignedClasses` and sends notifications.
 - POST /class_notices/:id/read — `{}`, student with access.
 - POST /bookmarks/toggle — `{itemType,itemId}`, authenticated accessible item; server supplies title/user.
 - POST /notifications/read — `{id?}`; omitted id marks all accessible notifications read for the current user only.

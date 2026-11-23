@@ -81,6 +81,19 @@ See [Android build and signing](docs/ANDROID.md). Debug output: `android/app/bui
 
 ## Honest limitations
 
-Seed dates/details are sample information, not verified university announcements. Existing sample timetable/roster information is labelled. No real attendance/RFID, Web Push, 2G/3G performance benchmark, institutional hall-ticket issuing, attachment upload, password recovery or automatic timetable extraction exists. Some management operations are API-only (see API reference). CI/browser/API checks do not replace physical-device or live-provider testing. Candidate Tejus Jaiswal's enrollment number is U2446067; the seeded demo student uses a distinct sample roll number.
+Seed dates/details are sample information, not verified university announcements. Existing sample timetable/roster information is labelled. No real attendance/RFID, Web Push, 2G/3G performance benchmark, institutional hall-ticket issuing, attachment upload, password recovery or image/PDF timetable OCR exists. Timetable analysis accepts pasted text/CSV (see Timetable analysis below). Some management operations are API-only (see API reference). CI/browser/API checks do not replace physical-device or live-provider testing. Candidate Tejus Jaiswal's enrollment number is U2446067; the seeded demo student uses a distinct sample roll number.
 
 MIT licensed. See AUDIT.md for the original measured baseline.
+
+## Timetable analysis
+
+A department admin pastes timetable text in **Dashboard → Timetable Import**. The server extracts the classes, matches faculty names to faculty accounts, diffs the result against the current timetable and stores it as `PENDING_REVIEW`. Nothing changes until the admin approves. Approval writes the new timetable version, rebuilds each affected faculty member's `assignedClasses` (which controls who may post class notices) and notifies those faculty and the students of that course and semester.
+
+- With `AI_PROVIDER`, `AI_MODEL` and `AI_API_KEY` set, an AI model extracts the classes and its JSON is validated; unusable output returns 502 and stores nothing. Live AI output has not been verified with a real key.
+- With no AI key, a deterministic parser reads one class per line: `Day | HH:MM-HH:MM | CODE | Subject | Faculty | Room [| Type]`. Lines starting with `#` are ignored.
+- Text only, 8,000 characters maximum. Image/PDF OCR is not implemented.
+- Unmatched faculty names are flagged and never auto-created. An import replaces the whole timetable for that course and semester.
+
+## No-sign-in demo
+
+With `VITE_DEMO_MODE=true`, the login page shows **Try demo, no sign-in**. It opens the offline sample data stored on the device. No account or server session is used.
