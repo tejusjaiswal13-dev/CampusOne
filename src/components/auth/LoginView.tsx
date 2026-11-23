@@ -9,6 +9,7 @@ import {
 import { useState, type FormEvent } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
+import { demoEnabled } from "../../services/api";
 import type { UserRole } from "../../types";
 const profiles: {
   role: UserRole;
@@ -46,7 +47,7 @@ const profiles: {
   },
 ];
 export const LoginView = () => {
-  const { login, switchDemoRole, mode } = useAuth();
+  const { login, switchDemoRole, enterDemo, mode } = useAuth();
   const { setCurrentTab } = useApp();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -149,6 +150,17 @@ export const LoginView = () => {
             Continue <ArrowRight size={17} />
           </button>
         </form>
+        {demoEnabled && mode === "online" && (
+          <>
+            <button type="button" className="co-button" onClick={enterDemo}>
+              Try demo, no sign-in <ArrowRight size={17} />
+            </button>
+            <p className="co-login-disclosure">
+              Demo uses sample data stored on this device. No account or server
+              session is used.
+            </p>
+          </>
+        )}
         <button
           className="co-text-button"
           onClick={() => setCurrentTab("register")}
