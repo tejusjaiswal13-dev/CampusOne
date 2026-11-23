@@ -12,6 +12,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
+import { useTimetable } from "../../hooks/useTimetable";
 import {
   calculateCurrentAndNextClass,
   ClassScheduleItem,
@@ -22,9 +23,10 @@ export const StudentTimetableView: React.FC = () => {
   const { currentUser } = useAuth();
   const { getStudentClassAlerts, showToast } = useApp();
   const deptCode = currentUser?.departmentCode || "CCET";
+  const { week } = useTimetable();
 
   const [trackerData, setTrackerData] = useState(() =>
-    calculateCurrentAndNextClass(deptCode),
+    calculateCurrentAndNextClass(deptCode, undefined, week),
   );
   const [selectedDay, setSelectedDay] = useState<DaySchedule["day"]>(
     (trackerData.targetDay as DaySchedule["day"]) || "Monday",
@@ -32,13 +34,13 @@ export const StudentTimetableView: React.FC = () => {
 
   useEffect(() => {
     const update = () => {
-      const data = calculateCurrentAndNextClass(deptCode);
+      const data = calculateCurrentAndNextClass(deptCode, undefined, week);
       setTrackerData(data);
     };
     update();
     const interval = setInterval(update, 60000);
     return () => clearInterval(interval);
-  }, [deptCode]);
+  }, [deptCode, week]);
 
   const {
     currentClass,

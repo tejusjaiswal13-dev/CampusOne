@@ -2,12 +2,13 @@ import { BookOpen, Clock, MapPin, Send, Users } from "lucide-react";
 import React from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
-import { DEPARTMENT_TIMETABLES } from "../../data/timetableData";
+import { useTimetable } from "../../hooks/useTimetable";
 import { FacultyClassAssignment } from "../../types";
 
 export const FacultyClassesView: React.FC = () => {
   const { currentUser } = useAuth();
   const { setCurrentTab } = useApp();
+  const { week } = useTimetable();
 
   const assignedClasses: FacultyClassAssignment[] =
     currentUser?.assignedClasses || [
@@ -31,12 +32,17 @@ export const FacultyClassesView: React.FC = () => {
       },
     ];
 
-  // Extract teaching schedule for Dr. Pradeep Kumar
-  const ccetWeek = DEPARTMENT_TIMETABLES["CCET"] || [];
-  const teachingSessions = ccetWeek.flatMap((day) =>
+  // This faculty member's sessions: by assigned subject, or by name.
+  const myCodes = new Set(assignedClasses.map((c) => c.subjectCode));
+  const myName = (currentUser?.name ?? "")
+    .replace(/^(dr|prof|er)\.?\s+/i, "")
+    .toLowerCase();
+  const teachingSessions = week.flatMap((day) =>
     day.classes
       .filter(
-        (c) => c.facultyName.includes("Pradeep") || c.subjectCode === "BCA-502",
+        (c) =>
+          myCodes.has(c.subjectCode) ||
+          (myName !== "" && c.facultyName.toLowerCase().includes(myName)),
       )
       .map((c) => ({ ...c, dayOfWeek: day.day })),
   );

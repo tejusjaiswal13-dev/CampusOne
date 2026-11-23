@@ -12,13 +12,15 @@ import {
   calculateCurrentAndNextClass,
   DaySchedule,
 } from "../../data/timetableData";
+import { useTimetable } from "../../hooks/useTimetable";
 
 export const SmartTimetableTracker: React.FC = () => {
   const { currentUser } = useAuth();
   const deptCode = currentUser?.departmentCode || "CCET";
+  const { week } = useTimetable();
 
   const [trackerData, setTrackerData] = useState(() =>
-    calculateCurrentAndNextClass(deptCode),
+    calculateCurrentAndNextClass(deptCode, undefined, week),
   );
   const [selectedDay, setSelectedDay] = useState<DaySchedule["day"]>(
     trackerData.targetDay as DaySchedule["day"],
@@ -28,13 +30,13 @@ export const SmartTimetableTracker: React.FC = () => {
   // Update tracker every minute
   useEffect(() => {
     const update = () => {
-      const data = calculateCurrentAndNextClass(deptCode);
+      const data = calculateCurrentAndNextClass(deptCode, undefined, week);
       setTrackerData(data);
     };
     update();
     const interval = setInterval(update, 60000);
     return () => clearInterval(interval);
-  }, [deptCode]);
+  }, [deptCode, week]);
 
   const {
     currentClass,
