@@ -30,7 +30,7 @@ export const RoleSwitcherDrawer: React.FC = () => {
       name: "Aarav Sharma",
       deptCode: "CCET",
       deptName: "Computer Applications",
-      designationOrCourse: "BCA • Semester IV (Roll: IPS2023-BCA-042)",
+      designationOrCourse: "BCA • Semester IV (Roll: IPS2023-BCA-017)",
       badgeNote: "Personalized: CCET + College",
       description:
         "Sees CCET department notices, BCA exam schedules, registered AI workshop ticket, and college announcements.",

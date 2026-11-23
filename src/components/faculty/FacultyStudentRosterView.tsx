@@ -30,7 +30,7 @@ interface RosterStudent {
 const MOCK_BCA_STUDENTS: RosterStudent[] = [
   {
     id: "st-01",
-    rollNo: "IPS2023-BCA-042",
+    rollNo: "IPS2023-BCA-017",
     name: "Aarav Sharma",
     email: "aarav.sharma@ips.allduniv.ac.in",
     phone: "+91 98765 43210",

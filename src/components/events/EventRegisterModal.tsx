@@ -219,7 +219,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Student / Roll ID:</span>
                   <span className="font-mono font-bold text-blue-900">
-                    {currentUser?.studentOrEmpId || "IPS2023-BCA-042"}
+                    {currentUser?.studentOrEmpId || "IPS2023-BCA-017"}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

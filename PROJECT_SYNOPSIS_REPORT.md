@@ -1,7 +1,7 @@
 # CampusOne — Project Synopsis
 
 **Candidate:** Tejus Jaiswal  
-**Enrollment / Roll No.:** IPS2023-BCA-042  
+**Enrollment No.:** U2446067  
 **Academic Session:** 2026–2027  
 **Course:** Bachelor of Computer Applications (BCA), Minor Project  
 **Institution:** Institute of Professional Studies, University of Allahabad  
@@ -43,7 +43,7 @@ Each implementation phase ran build, lint and tests before its commit. The test 
 Deploy and monitor the API with TLS, backups and production credentials; configure and evaluate a live AI provider; verify the APK on physical devices; sign and distribute a release; add password recovery/SSO; normalize content relationships further; paginate bootstrap data; implement verified timetable imports and real attendance. Web Push, RFID attendance and measured 2G/3G performance are future work, not implemented achievements. Capacitor remains a hybrid platform.
 
 ## Data-quality note
-The candidate roll number above is preserved exactly. The seed student Aarav Sharma also uses IPS2023-BCA-042. This is a demo-data clash requiring owner review; it must not be represented as a verified student identity.
+The seeded demo student Aarav Sharma uses a distinct sample roll number (IPS2023-BCA-017) and must not be represented as a verified student identity.
 
 ## Running and demonstration
 Follow README.md for environment setup and demo credentials. Start the API with npm run server and the client with npm run dev in separate terminals. Use docs/DEMO.md for the five-minute role walkthrough and docs/API.md for the endpoint reference.

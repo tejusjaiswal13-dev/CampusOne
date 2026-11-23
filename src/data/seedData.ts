@@ -294,7 +294,7 @@ export const SEED_USERS: User[] = [
     name: "Aarav Sharma",
     email: "aarav.sharma@ips.allduniv.ac.in",
     role: "STUDENT",
-    studentOrEmpId: "IPS2023-BCA-042",
+    studentOrEmpId: "IPS2023-BCA-017",
     departmentId: "dept-ccet",
     departmentCode: "CCET",
     departmentName: "Computer Applications",

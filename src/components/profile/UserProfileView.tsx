@@ -435,7 +435,7 @@ export const UserProfileView: React.FC = () => {
               Tagline: <em>"One Campus. One Platform. All Information."</em>
             </p>
             <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-[11px] text-indigo-950 font-medium">
-              Candidate: Tejus Jaiswal (BCA, CCET) • Roll No: IPS2023-BCA-042
+              Candidate: Tejus Jaiswal (BCA, CCET) • Enrollment No: U2446067
             </div>
             <div className="flex justify-end">
               <button

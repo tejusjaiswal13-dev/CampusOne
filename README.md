@@ -81,6 +81,6 @@ See [Android build and signing](docs/ANDROID.md). Debug output: `android/app/bui
 
 ## Honest limitations
 
-Seed dates/details are sample information, not verified university announcements. Existing sample timetable/roster information is labelled. No real attendance/RFID, Web Push, 2G/3G performance benchmark, institutional hall-ticket issuing, attachment upload, password recovery or automatic timetable extraction exists. Some management operations are API-only (see API reference). CI/browser/API checks do not replace physical-device or live-provider testing. Candidate Tejus Jaiswal's roll number remains IPS2023-BCA-042; it also appears in a demo student record and should be clarified before submission.
+Seed dates/details are sample information, not verified university announcements. Existing sample timetable/roster information is labelled. No real attendance/RFID, Web Push, 2G/3G performance benchmark, institutional hall-ticket issuing, attachment upload, password recovery or automatic timetable extraction exists. Some management operations are API-only (see API reference). CI/browser/API checks do not replace physical-device or live-provider testing. Candidate Tejus Jaiswal's enrollment number is U2446067; the seeded demo student uses a distinct sample roll number.
 
 MIT licensed. See AUDIT.md for the original measured baseline.

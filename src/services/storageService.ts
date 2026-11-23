@@ -88,7 +88,7 @@ export const StorageService = {
         eventVenue: "CCET Computer Lab 2 & Seminar Hall",
         userId: "user-student-1",
         studentName: "Aarav Sharma",
-        studentId: "IPS2023-BCA-042",
+        studentId: "IPS2023-BCA-017",
         departmentCode: "CCET",
         email: "aarav.sharma@ips.allduniv.ac.in",
         registeredAt: "2026-09-06T14:30:00Z",
