@@ -186,3 +186,19 @@ describe("timetable approval", () => {
       .expect(403);
   });
 });
+
+describe("upgrading an existing database", () => {
+  it("seeds timetables when users exist but the timetables table is empty", () => {
+    const users = f.store.all("users").length;
+    f.store.db.prepare("DELETE FROM timetables").run();
+    expect(f.store.all("timetables")).toHaveLength(0);
+    f.store.seedDatabase("CampusOne-Demo-2026!");
+    expect(f.store.all("timetables").length).toBeGreaterThan(0);
+    expect(f.store.all("users")).toHaveLength(users);
+  });
+  it("does not overwrite timetables that already exist", () => {
+    const before = f.store.all<Timetable>("timetables");
+    f.store.seedDatabase("CampusOne-Demo-2026!");
+    expect(f.store.all<Timetable>("timetables")).toEqual(before);
+  });
+});

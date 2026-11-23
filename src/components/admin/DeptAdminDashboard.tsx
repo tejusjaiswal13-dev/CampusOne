@@ -15,6 +15,7 @@ import {
 import React, { useState } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
+import { TimetableImportPanel } from "./TimetableImportPanel";
 
 export const DeptAdminDashboard: React.FC = () => {
   const { currentUser } = useAuth();
@@ -45,7 +46,7 @@ export const DeptAdminDashboard: React.FC = () => {
     getPendingApprovals(deptCode);
 
   const [activeTab, setActiveTab] = useState<
-    "APPROVALS" | "NOTICES" | "EVENTS" | "ATTENDEES" | "ANALYTICS"
+    "APPROVALS" | "NOTICES" | "EVENTS" | "ATTENDEES" | "ANALYTICS" | "TIMETABLE"
   >("APPROVALS");
   const [rejectingItem, setRejectingItem] = useState<{
     type: "NOTICE" | "EVENT";
@@ -251,7 +252,22 @@ export const DeptAdminDashboard: React.FC = () => {
           <TrendingUp className="w-4 h-4" />
           <span>Engagement Analytics</span>
         </button>
+
+        <button
+          onClick={() => setActiveTab("TIMETABLE")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === "TIMETABLE"
+              ? "bg-amber-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          <CalendarDays className="w-4 h-4" />
+          <span>Timetable Import</span>
+        </button>
       </div>
+
+      {/* Tab: TIMETABLE IMPORT */}
+      {activeTab === "TIMETABLE" && <TimetableImportPanel />}
 
       {/* Tab: APPROVALS DESK */}
       {activeTab === "APPROVALS" && (

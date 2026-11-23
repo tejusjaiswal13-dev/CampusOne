@@ -104,7 +104,12 @@ export function openDatabase(filename = ":memory:") {
       )
       .get(id) as Account | undefined;
   const seedDatabase = (password: string) => {
-    if (all("users").length) return;
+    if (all("users").length) {
+      // Databases created before timetables existed still need the sample rows.
+      if (!all("timetables").length)
+        for (const t of seedTimetables()) put("timetables", t);
+      return;
+    }
     const hashed = bcrypt.hashSync(password, 12);
     db.transaction(() => {
       const entries = {
