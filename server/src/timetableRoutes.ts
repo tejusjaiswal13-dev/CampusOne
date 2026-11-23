@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { HttpError, type AuthedResponse, type createApp } from "./app";
 import type { AIProvider } from "./ai/provider";
-import {
-  diffTimetables,
-  matchFaculty,
-  parseTimetableText,
-} from "./ai/timetable";
+import { diffTimetables, matchFaculty, extractSlots } from "./ai/timetable";
 import { courseMatches } from "./permissions";
 import * as schema from "./schemas";
 import type {
@@ -17,8 +13,7 @@ import type {
 
 export function mountTimetables(
   server: ReturnType<typeof createApp>,
-  // Used by the AI extraction path (added in a later task).
-  _provider: AIProvider | null,
+  provider: AIProvider | null,
 ) {
   const { app, store } = server;
   const fail = (status: number, message: string): never => {
@@ -82,12 +77,12 @@ export function mountTimetables(
     );
   });
 
-  app.post("/api/timetables/imports", (req, res: AuthedResponse) => {
+  app.post("/api/timetables/imports", async (req, res: AuthedResponse) => {
     const user = res.locals.user;
     adminOnly(user);
     const body = schema.timetableImportSchema.parse(req.body);
     const departmentCode = scopeDepartment(user, body.departmentCode);
-    const { slots, errors } = parseTimetableText(body.rawText);
+    const { slots, errors } = await extractSlots(provider, body.rawText);
     if (!slots.length)
       return res.status(422).json({ error: "No valid timetable rows", errors });
     const current = store.get<Timetable>(
