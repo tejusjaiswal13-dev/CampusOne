@@ -81,6 +81,7 @@ export interface User {
   departmentName: string;
   course?: string;
   semester?: number;
+  section?: string;
   phone?: string;
   avatar?: string;
   designation?: string; // For faculty / HOD
@@ -90,7 +91,44 @@ export interface User {
   createdAt: string;
 }
 
+export type TimetableDay =
+  | "Monday"
+  | "Tuesday"
+  | "Wednesday"
+  | "Thursday"
+  | "Friday"
+  | "Saturday";
+export type TimetableClassType =
+  | "Lecture"
+  | "Practical Lab"
+  | "Tutorial"
+  | "Seminar"
+  | "Workshop"
+  | "Unspecified";
+export interface TimetableEntry {
+  id: string;
+  day: TimetableDay;
+  subjectCode: string;
+  subjectName: string;
+  facultyName: string;
+  room: string;
+  building: string;
+  startTime: string;
+  endTime: string;
+  type: TimetableClassType;
+}
+export interface TimetableMapping {
+  id: string;
+  departmentCode: string;
+  semester: number;
+  section: string;
+  sourceFileName: string;
+  entries: TimetableEntry[];
+  updatedAt: string;
+}
+
 export interface FacultyClassAssignment {
+  section?: string;
   id: string;
   course: string;
   semester: number;
@@ -109,6 +147,7 @@ export type ClassNoticeType =
   | "GENERAL_CLASS_UPDATE";
 
 export interface DirectClassNotice {
+  section?: string;
   id: string;
   facultyId: string;
   facultyName: string;
@@ -298,5 +337,60 @@ export interface BookmarkItem {
   subtitle: string;
   category: string;
   date: string;
+  createdAt: string;
+}
+export interface TimetableSlot {
+  facultyId?: string;
+  id: string;
+  day: TimetableDay;
+  startTime: string; // "09:30" (24h)
+  endTime: string;
+  subjectCode: string;
+  subjectName: string;
+  facultyName: string;
+  room: string;
+  type: "Lecture" | "Practical Lab" | "Tutorial" | "Seminar" | "Workshop";
+  building?: string;
+}
+
+export interface TimetableDiff {
+  added: TimetableSlot[];
+  removed: TimetableSlot[];
+  changed: { before: TimetableSlot; after: TimetableSlot }[];
+  facultyAdded: string[];
+  facultyRemoved: string[];
+}
+
+export interface Timetable {
+  section?: string;
+  id: string; // `${departmentCode}-${course}-${semester}`
+  departmentCode: string;
+  course: string;
+  semester: number;
+  slots: TimetableSlot[];
+  version: number;
+  updatedAt: string;
+}
+
+export interface TimetableImport {
+  section?: string;
+  id: string;
+  departmentCode: string;
+  course: string;
+  semester: number;
+  rawText: string;
+  extracted: TimetableSlot[];
+  errors: { line: number; message: string }[];
+  diff: TimetableDiff;
+  unmatchedFaculty: string[];
+  /** Names that match more than one active faculty account; nobody is assigned. */
+  ambiguousFaculty: string[];
+  /** Faculty name in the text -> user id, resolved when the import was analysed. */
+  facultyMap: Record<string, string>;
+  /** Version of the timetable this import was diffed against (0 = none). */
+  baseVersion: number;
+  status: "PENDING_REVIEW" | "APPLIED" | "REJECTED";
+  createdBy: string;
+  reviewedBy?: string;
   createdAt: string;
 }

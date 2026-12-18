@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { RoleGuard } from "../src/components/common/RoleGuard";
-import type { UserRole } from "../src/types";
+import { RoleGuard } from "../../src/components/common/RoleGuard";
+import type { UserRole } from "../../src/types";
 afterEach(cleanup);
 describe("role guard", () => {
   for (const role of ["STUDENT", "FACULTY", "DEPARTMENT_ADMIN"] as UserRole[])

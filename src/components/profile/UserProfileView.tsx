@@ -34,7 +34,6 @@ export const UserProfileView: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editName, setEditName] = useState(currentUser?.name || "");
   const [editPhone, setEditPhone] = useState(currentUser?.phone || "");
-  const [editSemester, setEditSemester] = useState(currentUser?.semester || 5);
   const [showAboutModal, setShowAboutModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
 
@@ -43,7 +42,6 @@ export const UserProfileView: React.FC = () => {
       await updateProfile({
         name: editName,
         phone: editPhone,
-        semester: Number(editSemester),
       });
     } catch (error) {
       showToast(
@@ -141,7 +139,7 @@ export const UserProfileView: React.FC = () => {
               <span className="text-[11px] font-bold bg-indigo-900/60 text-indigo-200 px-2 py-0.5 rounded border border-indigo-700/50">
                 {currentUser?.semester
                   ? `Semester ${currentUser.semester}`
-                  : "Active Faculty"}
+                  : role.replaceAll("_", " ")}
               </span>
             </div>
           </div>
@@ -254,7 +252,7 @@ export const UserProfileView: React.FC = () => {
               <span>Phone Number</span>
             </div>
             <span className="font-semibold text-slate-900">
-              {currentUser?.phone || "+91 98765 43210"}
+              {currentUser?.phone || "Not provided"}
             </span>
           </div>
 
@@ -278,7 +276,7 @@ export const UserProfileView: React.FC = () => {
         >
           <div className="flex items-center gap-3">
             <Edit3 className="w-4 h-4 text-slate-500" />
-            <span>Update Phone & Semester</span>
+            <span>Edit name and phone</span>
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400" />
         </button>
@@ -381,18 +379,7 @@ export const UserProfileView: React.FC = () => {
                 <label className="font-semibold text-slate-700 block mb-1">
                   Current Semester
                 </label>
-                <select
-                  value={editSemester}
-                  onChange={(e) => setEditSemester(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 cursor-pointer"
-                >
-                  <option value={1}>Semester I</option>
-                  <option value={2}>Semester II</option>
-                  <option value={3}>Semester III</option>
-                  <option value={4}>Semester IV</option>
-                  <option value={5}>Semester V</option>
-                  <option value={6}>Semester VI</option>
-                </select>
+                <p>{currentUser?.semester ?? "Unassigned"}</p>
               </div>
 
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 text-[11px]">
@@ -435,7 +422,7 @@ export const UserProfileView: React.FC = () => {
               Tagline: <em>"One Campus. One Platform. All Information."</em>
             </p>
             <div className="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-[11px] text-indigo-950 font-medium">
-              Candidate: Tejus Jaiswal (BCA, CCET) • Enrollment No: U2446067
+              Candidate: Tejus Jaiswal (BCA, CCET) • Roll No: IPS2023-BCA-042
             </div>
             <div className="flex justify-end">
               <button

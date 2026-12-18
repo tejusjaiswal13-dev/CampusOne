@@ -83,9 +83,9 @@ export const EventCard = ({
           </span>
           <button
             className="co-text-button"
-            onClick={registered || closed ? onClick : onRegisterClick}
+            onClick={currentUser?.role !== "STUDENT" || registered || closed ? onClick : onRegisterClick}
           >
-            {registered ? "View event" : closed ? "Details" : "Register"}
+            {registered ? "View event" : currentUser?.role !== "STUDENT" || closed ? "Details" : "Register"}
             <ArrowUpRight size={16} />
           </button>
         </div>

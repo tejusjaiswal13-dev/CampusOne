@@ -39,3 +39,7 @@ Automated tests cover no-match refusal, scope isolation, injection-record quaran
 - [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 - [Gemini generateContent](https://ai.google.dev/api/generate-content)
 - [Claude Messages](https://platform.claude.com/docs/en/api/messages/create)
+
+## Timetable recognition
+
+See [timetable processing](TIMETABLE-API.md) for the connected and offline workflows.

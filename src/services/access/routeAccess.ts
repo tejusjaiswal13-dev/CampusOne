@@ -1,4 +1,4 @@
-import type { UserRole } from "../types";
+import type { UserRole } from "../../types";
 const protectedTabs: Record<string, UserRole[]> = {
   users: ["COLLEGE_ADMIN"],
   "college-admin": ["COLLEGE_ADMIN"],

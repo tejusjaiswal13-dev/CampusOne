@@ -5,7 +5,7 @@ import type {
   ExamScheduleItem,
   Notice,
   User,
-} from "../types";
+} from "../../types";
 export interface GuideData {
   user: User | null;
   notices: Notice[];

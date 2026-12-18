@@ -33,7 +33,7 @@ export const NotificationCenterModal: React.FC = () => {
   if (!isNotificationCenterOpen) return null;
 
   const userNotifications = notifications.filter(
-    (n) => n.userId === currentUser?.id || n.userId === "ALL",
+    (n) => n.userId === currentUser?.id || (n.userId === "ALL" && (!n.targetDepartmentCode || n.targetDepartmentCode === currentUser?.departmentCode)),
   );
 
   const displayed =
@@ -86,7 +86,7 @@ export const NotificationCenterModal: React.FC = () => {
             <h2 className="text-base font-bold">Campus Notifications</h2>
           </div>
           <button
-            onClick={() => setIsNotificationCenterOpen(false)}
+            aria-label="Close notifications" onClick={() => setIsNotificationCenterOpen(false)}
             className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -172,10 +172,10 @@ export const NotificationCenterModal: React.FC = () => {
             </div>
           ) : (
             displayed.map((n) => (
-              <div
+              <button type="button"
                 key={n.id}
                 onClick={() => handleNotificationClick(n)}
-                className={`pt-2.5 pb-2 px-3 rounded-xl transition-colors cursor-pointer text-left ${
+                className={`block w-full pt-2.5 pb-2 px-3 rounded-xl transition-colors cursor-pointer text-left ${
                   !n.isRead ? "bg-blue-50/60 font-medium" : "hover:bg-slate-50"
                 }`}
               >
@@ -205,7 +205,7 @@ export const NotificationCenterModal: React.FC = () => {
                     </span>
                   </div>
                 </div>
-              </div>
+              </button>
             ))
           )}
         </div>

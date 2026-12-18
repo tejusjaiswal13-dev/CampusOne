@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api } from "../api";
 import { answerCampusQuery, type GuideData } from "./campusGuide";
 export interface AISource {
   type: "notice" | "event" | "exam" | "career";

@@ -4,8 +4,9 @@ import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
 import { UserRole } from "../../types";
 import { RoleBadge } from "../common/RoleBadge";
+import { TimetableImportPanel } from "./TimetableImportPanel";
 
-export const CollegeAdminDashboard: React.FC = () => {
+export const CollegeAdminDashboard: React.FC<{initialTab?: "OVERVIEW" | "USERS"}> = ({initialTab = "OVERVIEW"}) => {
   const { currentUser } = useAuth();
   const {
     users: userList,
@@ -19,13 +20,13 @@ export const CollegeAdminDashboard: React.FC = () => {
     calendar,
     setIsCreateNoticeOpen,
     setIsCreateEventOpen,
-    refreshAllData,
+    feedState, refreshAllData,
     showToast,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<
-    "OVERVIEW" | "USERS" | "DEPARTMENTS" | "NOTICES" | "CALENDAR"
-  >("OVERVIEW");
+    "OVERVIEW" | "USERS" | "DEPARTMENTS" | "NOTICES" | "CALENDAR" | "TIMETABLE"
+  >(initialTab);
 
   // Users management
 
@@ -34,8 +35,11 @@ export const CollegeAdminDashboard: React.FC = () => {
   const [newCalCategory, setNewCalCategory] = useState<
     "Semester" | "Examination" | "Holiday" | "Deadline"
   >("Holiday");
-  const [newCalDate, setNewCalDate] = useState("2026-11-01");
+  const [newCalDate, setNewCalDate] = useState("");
 
+  const [query, setQuery] = useState("");
+  const matches = userList.filter(u => [u.name, u.email, u.departmentCode, u.studentOrEmpId, u.role]
+    .join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   // Metrics
   const totalStudentsCount = userList.filter(
     (u) => u.role === "STUDENT",
@@ -43,7 +47,7 @@ export const CollegeAdminDashboard: React.FC = () => {
   const totalFacultyCount = userList.filter((u) => u.role === "FACULTY").length;
   const totalDepartmentsCount = departments.length;
   const activeEventsCount = events.filter(
-    (e) => e.status === "APPROVED",
+    (e) => e.status === "APPROVED" && e.date >= new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"}),
   ).length;
   const activeNoticesCount = notices.filter(
     (n) => n.status === "APPROVED",
@@ -67,7 +71,7 @@ export const CollegeAdminDashboard: React.FC = () => {
       scope: "COLLEGE",
     });
 
-    refreshAllData();
+
     if (!saved) return;
     setNewCalTitle("");
     showToast("New date added to central Academic Calendar! 📅", "success");
@@ -172,7 +176,7 @@ export const CollegeAdminDashboard: React.FC = () => {
 
           <div className="p-3 bg-white/5 rounded-2xl border border-white/10 col-span-2 sm:col-span-1">
             <span className="text-[11px] uppercase font-bold text-blue-300 block">
-              Active Events
+              Upcoming Events
             </span>
             <span className="text-xl font-semibold text-blue-300">
               {activeEventsCount}
@@ -189,6 +193,7 @@ export const CollegeAdminDashboard: React.FC = () => {
           { id: "DEPARTMENTS", label: `Departments (${departments.length})` },
           { id: "NOTICES", label: `Manage Notices (${notices.length})` },
           { id: "CALENDAR", label: `Academic Calendar (${calendar.length})` },
+          { id: "TIMETABLE", label: "Timetable mapping" },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -212,10 +217,9 @@ export const CollegeAdminDashboard: React.FC = () => {
               Institutional Status Summary
             </h2>
             <p className="text-xs text-slate-600 leading-relaxed">
-              All 5 academic centers (CCET, CFT, CMS, CFDT, CTF) are online and
-              actively synchronized with the central repository. Notice boards
-              and departmental communication channels are operating with zero
-              reported server exceptions.
+              {feedState === "loading" ? "Loading campus records…" : feedState === "error"
+                ? <button onClick={() => void refreshAllData()}>Could not update campus records. Retry</button>
+                : departments.length + " departments · " + activeNoticesCount + " published notices · " + activeEventsCount + " upcoming events"}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -235,8 +239,7 @@ export const CollegeAdminDashboard: React.FC = () => {
                   Approval Workflow Gateway
                 </h4>
                 <p className="text-xs text-emerald-800 leading-relaxed">
-                  Faculty submissions require mandatory HOD endorsement before
-                  becoming visible across student devices.
+                  Faculty notices and events require approval. Assigned class messages go directly to students.
                 </p>
               </div>
             </div>
@@ -279,14 +282,17 @@ export const CollegeAdminDashboard: React.FC = () => {
           </div>
 
           <div className="divide-y divide-slate-100">
-            {userList.map((u) => (
+            <input type="search" aria-label="Search accounts" placeholder="Name, email, ID, department or role"
+              value={query} onChange={e => setQuery(e.target.value)} className="w-full rounded-xl p-3 border text-sm" />
+            {!matches.length && feedState === "ready" && <p role="status">No matching accounts.</p>}
+            {matches.map((u) => (
               <div
                 key={u.id}
                 className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div className="flex items-center gap-3">
                   <img
-                    src={u.avatar}
+                    src={u.avatar || "/campus-placeholder.svg"}
                     alt={u.name}
                     className="w-10 h-10 rounded-full object-cover border"
                   />
@@ -298,14 +304,14 @@ export const CollegeAdminDashboard: React.FC = () => {
                       <RoleBadge role={u.role} size="sm" />
                     </div>
                     <p className="text-slate-500 text-[11px]">
-                      {u.studentOrEmpId} • {u.departmentCode} • {u.email}
+                      {u.studentOrEmpId} • {u.departmentCode} • {u.email} {u.semester && " · Semester " + u.semester} {u.section && " · Section " + u.section}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <select
-                    value={u.role}
+                    aria-label={"Role for " + u.name} value={u.role}
                     onChange={(e) =>
                       handleRoleChange(u.id, e.target.value as UserRole)
                     }
@@ -334,8 +340,7 @@ export const CollegeAdminDashboard: React.FC = () => {
                 Manage IPS Centers
               </h2>
               <p className="text-xs text-slate-500">
-                Five accredited centers operating under the Institute of
-                Professional Studies
+                {departments.length} departments in the campus directory
               </p>
             </div>
           </div>
@@ -410,7 +415,7 @@ export const CollegeAdminDashboard: React.FC = () => {
                 </div>
 
                 <button
-                  onClick={() => handleDeleteNotice(n.id)}
+                  onClick={() => { if (window.confirm("Delete this notice?")) void handleDeleteNotice(n.id); }}
                   className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
                   title="Delete Notice"
                 >
@@ -472,7 +477,7 @@ export const CollegeAdminDashboard: React.FC = () => {
               </label>
               <input
                 type="date"
-                value={newCalDate}
+                required value={newCalDate}
                 onChange={(e) => setNewCalDate(e.target.value)}
                 className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
               />
@@ -508,6 +513,7 @@ export const CollegeAdminDashboard: React.FC = () => {
           </div>
         </div>
       )}
+      {activeTab === "TIMETABLE" && <TimetableImportPanel />}
     </div>
   );
 };

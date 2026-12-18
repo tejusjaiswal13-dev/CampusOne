@@ -10,14 +10,9 @@ import {
   GraduationCap,
   Search,
 } from "lucide-react";
-import { useState } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
-import type { CampusEvent } from "../../types";
-import { EventDetailModal } from "../events/EventDetailModal";
-import { EventRegisterModal } from "../events/EventRegisterModal";
 import { NoticeCard } from "../notices/NoticeCard";
-import { NoticeDetailModal } from "../notices/NoticeDetailModal";
 import { SmartTimetableTracker } from "./SmartTimetableTracker";
 
 export const StudentHome = () => {
@@ -30,14 +25,9 @@ export const StudentHome = () => {
     handleMarkClassNoticeRead,
     bookmarks,
     exams,
-    selectedNotice,
     setSelectedNotice,
-    selectedEvent,
     setSelectedEvent,
   } = useApp();
-  const [registeringEvent, setRegisteringEvent] = useState<CampusEvent | null>(
-    null,
-  );
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const notices = [...getStudentNotices()].sort((a, b) =>
@@ -304,21 +294,6 @@ export const StudentHome = () => {
           : "Connected to CampusOne · Seed records are sample information."}{" "}
         Confirm official dates with your department.
       </p>
-      <NoticeDetailModal
-        notice={selectedNotice}
-        onClose={() => setSelectedNotice(null)}
-      />
-      <EventDetailModal
-        event={selectedEvent}
-        onClose={() => setSelectedEvent(null)}
-        onOpenRegister={() => {
-          if (selectedEvent) setRegisteringEvent(selectedEvent);
-        }}
-      />
-      <EventRegisterModal
-        event={registeringEvent}
-        onClose={() => setRegisteringEvent(null)}
-      />
     </div>
   );
 };

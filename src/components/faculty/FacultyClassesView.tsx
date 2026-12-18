@@ -2,41 +2,25 @@ import { BookOpen, Clock, MapPin, Send, Users } from "lucide-react";
 import React from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
-import { DEPARTMENT_TIMETABLES } from "../../data/timetableData";
-import { FacultyClassAssignment } from "../../types";
+import { useTimetable } from "../../hooks/useTimetable";
+
 
 export const FacultyClassesView: React.FC = () => {
   const { currentUser } = useAuth();
-  const { setCurrentTab } = useApp();
+  const { setCurrentTab, teachingGroups: assignedClasses, setSelectedClassId, feedState, refreshAllData } = useApp();
+  const { week } = useTimetable();
 
-  const assignedClasses: FacultyClassAssignment[] =
-    currentUser?.assignedClasses || [
-      {
-        id: "cls-assign-1",
-        course: "BCA",
-        semester: 5,
-        subjectCode: "BCA-502",
-        subjectName: "Database Management Systems & SQL",
-        room: "Room B-204 (2nd Floor)",
-        studentCount: 64,
-      },
-      {
-        id: "cls-assign-2",
-        course: "MCA",
-        semester: 3,
-        subjectCode: "MCA-301",
-        subjectName: "Advanced Database Systems & Distributed NoSQL",
-        room: "Software Lab 2",
-        studentCount: 48,
-      },
-    ];
-
-  // Extract teaching schedule for Dr. Pradeep Kumar
-  const ccetWeek = DEPARTMENT_TIMETABLES["CCET"] || [];
-  const teachingSessions = ccetWeek.flatMap((day) =>
+  // This faculty member's sessions: by assigned subject, or by name.
+  const myCodes = new Set(assignedClasses.map((c) => c.subjectCode));
+  const myName = (currentUser?.name ?? "")
+    .replace(/^(dr|prof|er)\.?\s+/i, "")
+    .toLowerCase();
+  const teachingSessions = week.flatMap((day) =>
     day.classes
       .filter(
-        (c) => c.facultyName.includes("Pradeep") || c.subjectCode === "BCA-502",
+        (c) =>
+          myCodes.has(c.subjectCode) ||
+          (myName !== "" && c.facultyName.toLowerCase().includes(myName)),
       )
       .map((c) => ({ ...c, dayOfWeek: day.day })),
   );
@@ -55,11 +39,13 @@ export const FacultyClassesView: React.FC = () => {
           My Assigned Classes
         </h1>
         <p className="text-xs text-slate-300 mt-1">
-          Assigned course modules, classroom rooms, and weekly lecture schedules
-          for Odd Semester 2026-27.
+          Assigned subjects, rooms and weekly teaching schedule.
         </p>
       </div>
 
+      {feedState === "loading" && <p role="status">Loading classes…</p>}
+      {feedState === "error" && <button onClick={() => void refreshAllData()}>Could not update classes. Retry</button>}
+      {feedState === "ready" && !assignedClasses.length && <p>No classes assigned.</p>}
       {/* Class Cards */}
       <div className="space-y-4">
         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">
@@ -74,7 +60,7 @@ export const FacultyClassesView: React.FC = () => {
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase px-2.5 py-0.5 rounded-full bg-indigo-900 text-white">
-                  {cls.course} • Semester {cls.semester}
+                  {cls.course} • Semester {cls.semester} {cls.section && "· Section " + cls.section}
                 </span>
                 <span className="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200">
                   {cls.subjectCode}
@@ -99,13 +85,13 @@ export const FacultyClassesView: React.FC = () => {
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                 <button
-                  onClick={() => setCurrentTab("students")}
+                  onClick={() => { setSelectedClassId(cls.id); setCurrentTab("students"); }}
                   className="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
                 >
                   View Roster →
                 </button>
                 <button
-                  onClick={() => setCurrentTab("class-notices")}
+                  onClick={() => { setSelectedClassId(cls.id); setCurrentTab("class-notices"); }}
                   className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Send className="w-3 h-3 text-indigo-700" />
@@ -126,7 +112,7 @@ export const FacultyClassesView: React.FC = () => {
               Weekly Teaching Timetable
             </h3>
           </div>
-          <span className="text-[11px] text-slate-500">6 Lectures / Week</span>
+          <span className="text-[11px] text-slate-500">{teachingSessions.length} sessions per week</span>
         </div>
 
         <div className="space-y-2.5">

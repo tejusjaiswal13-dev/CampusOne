@@ -12,13 +12,15 @@ import {
   calculateCurrentAndNextClass,
   DaySchedule,
 } from "../../data/timetableData";
+import { useTimetable } from "../../hooks/useTimetable";
 
 export const SmartTimetableTracker: React.FC = () => {
   const { currentUser } = useAuth();
   const deptCode = currentUser?.departmentCode || "CCET";
+  const { week, loading, failed, retry } = useTimetable();
 
   const [trackerData, setTrackerData] = useState(() =>
-    calculateCurrentAndNextClass(deptCode),
+    calculateCurrentAndNextClass(deptCode, undefined, week),
   );
   const [selectedDay, setSelectedDay] = useState<DaySchedule["day"]>(
     trackerData.targetDay as DaySchedule["day"],
@@ -28,13 +30,13 @@ export const SmartTimetableTracker: React.FC = () => {
   // Update tracker every minute
   useEffect(() => {
     const update = () => {
-      const data = calculateCurrentAndNextClass(deptCode);
+      const data = calculateCurrentAndNextClass(deptCode, undefined, week);
       setTrackerData(data);
     };
     update();
     const interval = setInterval(update, 60000);
     return () => clearInterval(interval);
-  }, [deptCode]);
+  }, [deptCode, week]);
 
   const {
     currentClass,
@@ -45,7 +47,7 @@ export const SmartTimetableTracker: React.FC = () => {
   } = trackerData;
 
   const activeDaySchedule =
-    weekSchedule.find((s) => s.day === selectedDay) || weekSchedule[0];
+    weekSchedule.find((s) => s.day === selectedDay);
   const dayClasses = activeDaySchedule?.classes || [];
 
   const days: DaySchedule["day"][] = [
@@ -57,6 +59,8 @@ export const SmartTimetableTracker: React.FC = () => {
     "Saturday",
   ];
 
+  if (loading) return <p role="status">Loading timetable…</p>;
+  if (failed) return <button onClick={retry} className="p-3">Timetable unavailable. Retry</button>;
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden text-left transition-all">
       {/* Header bar */}

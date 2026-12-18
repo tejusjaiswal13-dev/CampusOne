@@ -2,7 +2,6 @@ import {
   Bookmark,
   Briefcase,
   Calendar,
-  CheckCircle2,
   DollarSign,
   ExternalLink,
   GraduationCap,
@@ -21,7 +20,7 @@ export const CareerPortalView: React.FC = () => {
 
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
-  const [appliedIds, setAppliedIds] = useState<string[]>([]);
+  const today = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"});
   const [activeApplyModal, setActiveApplyModal] =
     useState<CareerOpportunity | null>(null);
 
@@ -53,11 +52,6 @@ export const CareerPortalView: React.FC = () => {
         return;
       }
       window.open(activeApplyModal.applyUrl, "_blank", "noopener,noreferrer");
-      setAppliedIds((prev) => [...prev, activeApplyModal.id]);
-      showToast(
-        `Application page opened. Complete your application with ${activeApplyModal.company}.`,
-        "success",
-      );
       setActiveApplyModal(null);
     }
   };
@@ -83,7 +77,7 @@ export const CareerPortalView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
-            <span>Student:</span>
+            <span>Account</span>
             <span className="text-blue-900 font-bold">{currentUser?.name}</span>
             <span className="text-slate-400">
               ({currentUser?.departmentCode})
@@ -124,8 +118,9 @@ export const CareerPortalView: React.FC = () => {
 
       {/* Opportunities List */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {!filteredItems.length && <p role="status">No matching opportunities. Try a different search or filter.</p>}
         {filteredItems.map((item) => {
-          const isApplied = appliedIds.includes(item.id);
+          const closed = item.status === "Closed" || item.applicationDeadline < today;
           const isBookmarked = isItemBookmarked(item.id);
 
           return (
@@ -155,6 +150,7 @@ export const CareerPortalView: React.FC = () => {
                   </div>
 
                   <button
+                    aria-label={isBookmarked ? "Remove saved opportunity" : "Save opportunity"}
                     onClick={() =>
                       handleToggleBookmark({
                         itemType: "CAREER",
@@ -229,11 +225,8 @@ export const CareerPortalView: React.FC = () => {
                   <span>Closes: {item.applicationDeadline}</span>
                 </span>
 
-                {isApplied ? (
-                  <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 text-emerald-800 font-bold rounded-xl border border-emerald-200 text-xs">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Application link opened</span>
-                  </span>
+                {closed || !item.applyUrl.startsWith("https://") ? (
+                  <span className="font-semibold text-xs">{closed ? "Applications closed" : "No link provided"}</span>
                 ) : (
                   <button
                     onClick={() => handleApplyClick(item)}
@@ -287,8 +280,7 @@ export const CareerPortalView: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-500">
-              Your verified academic record and resume on file with IPS
-              Placement Cell will be transmitted to {activeApplyModal.company}.
+              Continue on the employer’s website. CampusOne does not submit your profile or résumé.
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-2">
@@ -302,7 +294,7 @@ export const CareerPortalView: React.FC = () => {
                 onClick={handleConfirmApplication}
                 className="px-5 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-800 rounded-xl shadow-xs"
               >
-                Confirm & Submit
+                Open website
               </button>
             </div>
           </div>

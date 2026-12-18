@@ -32,4 +32,4 @@ Protected operations apply server-side authentication, role and department-scope
 - `src/types/index.ts`: content fields and role types.
 - `server/src/app.ts`, `permissions.ts` and `schemas.ts`: authorization, moderation and transactional registration.
 - `server/src/ai/`: scoped retrieval, provider interface and response validation.
-- `src/services/aiService.ts`: Basic mode fallback.
+- `src/services/assistant/aiService.ts`: Basic mode fallback.

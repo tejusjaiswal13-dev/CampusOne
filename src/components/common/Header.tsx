@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthState";
 export const Header = () => {
   const { mode, reconnect, currentUser } = useAuth();
   const {
+    showToast,
     setCurrentTab,
     unreadNotificationsCount,
     setIsNotificationCenterOpen,
@@ -32,14 +33,14 @@ export const Header = () => {
           <small>ONE PLATFORM, ENTIRE CAMPUS</small>
         </span>
       </button>
-      <button
+      {currentUser && <button
         className="co-header-search"
         onClick={() => setCurrentTab("search")}
       >
         <Search size={17} />
         <span>Search your campus</span>
         <ArrowUpRight size={15} />
-      </button>
+      </button>}
       <div className="co-header-actions">
         {currentUser && (
           <button
@@ -50,9 +51,9 @@ export const Header = () => {
             AI
           </button>
         )}
-        {mode === "demo" && (
+        {mode === "demo" && import.meta.env.VITE_LOCAL_PRESENTATION !== "true" && (
           <button
-            onClick={() => reconnect().catch(() => {})}
+            onClick={() => reconnect().catch(() => showToast("Campus server unavailable. Check your connection and try again.", "error"))}
             title="Retry server connection"
             aria-label="Demo/offline mode. Tap to retry server connection"
             className="text-xs px-2 py-1 bg-amber-50 rounded-lg"

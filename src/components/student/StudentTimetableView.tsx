@@ -12,6 +12,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
+import { useTimetable } from "../../hooks/useTimetable";
 import {
   calculateCurrentAndNextClass,
   ClassScheduleItem,
@@ -22,23 +23,24 @@ export const StudentTimetableView: React.FC = () => {
   const { currentUser } = useAuth();
   const { getStudentClassAlerts, showToast } = useApp();
   const deptCode = currentUser?.departmentCode || "CCET";
+  const { week, loading, failed, retry } = useTimetable();
 
   const [trackerData, setTrackerData] = useState(() =>
-    calculateCurrentAndNextClass(deptCode),
+    calculateCurrentAndNextClass(deptCode, undefined, week),
   );
   const [selectedDay, setSelectedDay] = useState<DaySchedule["day"]>(
-    (trackerData.targetDay as DaySchedule["day"]) || "Monday",
+    week.find(day => day.day === trackerData.targetDay)?.day ?? week[0]?.day ?? "Monday",
   );
 
   useEffect(() => {
     const update = () => {
-      const data = calculateCurrentAndNextClass(deptCode);
+      const data = calculateCurrentAndNextClass(deptCode, undefined, week);
       setTrackerData(data);
     };
     update();
     const interval = setInterval(update, 60000);
     return () => clearInterval(interval);
-  }, [deptCode]);
+  }, [deptCode, week]);
 
   const {
     currentClass,
@@ -60,10 +62,7 @@ export const StudentTimetableView: React.FC = () => {
   const dayClasses = activeDaySchedule?.classes || [];
 
   const classAlerts = getStudentClassAlerts();
-  const roomChangesOrCancellations = classAlerts.filter(
-    (a) =>
-      a.noticeType === "ROOM_CHANGED" || a.noticeType === "CLASS_CANCELLED",
-  );
+
 
   return (
     <div className="space-y-6 pb-16">
@@ -84,14 +83,14 @@ export const StudentTimetableView: React.FC = () => {
             Timetable
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Sample weekly lectures, labs and rooms, with direct faculty notices.
+            Weekly lectures, labs and rooms, with direct faculty notices.
           </p>
         </div>
 
-        <button
+        <button disabled={!weekSchedule.length || failed}
           onClick={() =>
             void exportText(
-              "sample-timetable.csv",
+              "timetable.csv",
               csv([
                 ["Day", "Subject", "Time", "Room"],
                 ...weekSchedule.flatMap((d) =>
@@ -114,9 +113,9 @@ export const StudentTimetableView: React.FC = () => {
       </div>
 
       {/* Professor Notices / Room relocations Banner */}
-      {roomChangesOrCancellations.length > 0 && (
+      {classAlerts.length > 0 && (
         <div className="space-y-2">
-          {roomChangesOrCancellations.map((alert) => (
+          {classAlerts.map((alert) => (
             <div
               key={alert.id}
               className="p-4 rounded-2xl border flex items-start gap-3.5 shadow-xs"
@@ -157,7 +156,7 @@ export const StudentTimetableView: React.FC = () => {
                           : "#f59e0b",
                     }}
                   >
-                    Direct Faculty Update • {alert.noticeType.replace("_", " ")}
+                    Direct Faculty Update • {alert.noticeType.replaceAll("_", " ")}
                   </span>
                   <span className="text-xs text-slate-600 font-medium">
                     From {alert.facultyName}
@@ -173,6 +172,8 @@ export const StudentTimetableView: React.FC = () => {
         </div>
       )}
 
+      {loading && <p role="status">Loading your timetable…</p>}
+      {failed && <p role="alert">Timetable refresh failed. Displayed classes may be out of date. <button className="p-3 underline" onClick={retry}>Retry</button></p>}
       {/* Live Class Status Card */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Current Class */}

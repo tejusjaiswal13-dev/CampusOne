@@ -6,14 +6,13 @@ import {
   hasToken,
   setToken,
 } from "../services/api";
-import { AuthService } from "../services/authService";
+import { AuthService } from "../services/access/authService";
 import { clearReminders } from "../services/nativeService";
 import { StorageService } from "../services/storageService";
 import type { User, UserRole } from "../types";
 import {
   AuthContext,
   type AuthResult,
-  type RegistrationInput,
 } from "./AuthState";
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setUser] = useState<User | null>(null);
@@ -43,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener("campus-session-expired", expired);
     (async () => {
       try {
+        if (demoEnabled && import.meta.env.VITE_LOCAL_PRESENTATION === "true") return enterDemo();
         await api("/health");
         if (hasToken()) {
           const user = await api<User>("/auth/me");
@@ -72,6 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         "POST",
         { email, password },
       );
+      if (!r.token || !r.user?.id || !r.user?.role) {
+        return { success: false, error: "Invalid server response" };
+      }
       setToken(r.token);
       setUser(r.user);
       return { success: true };
@@ -103,35 +106,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(user);
     }
   }
-  async function register(payload: RegistrationInput): Promise<AuthResult> {
-    if (mode === "demo") {
-      if (payload.role !== "STUDENT")
-        return {
-          success: false,
-          error: "Faculty registration requires the server and approval.",
-        };
-      const r = AuthService.register(payload);
-      if (r.user) setUser(r.user);
-      return { success: r.success, error: r.error };
-    }
-    try {
-      const r = await api<{ user?: User; token?: string; pending?: boolean }>(
-        "/auth/register",
-        "POST",
-        payload,
-      );
-      if (r.user && r.token) {
-        setToken(r.token);
-        setUser(r.user);
-      }
-      return { success: true, pending: r.pending };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : "Registration failed",
-      };
-    }
-  }
   async function updateProfile(updates: Partial<User>) {
     if (!currentUser) return;
     const allowed = {
@@ -158,7 +132,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ready,
         login,
         logout,
-        register,
         updateProfile,
         switchDemoRole,
         enterDemo,

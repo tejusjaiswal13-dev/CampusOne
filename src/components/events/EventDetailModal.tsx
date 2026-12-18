@@ -239,7 +239,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
             Close
           </button>
 
-          {isRegistered ? (
+          {currentUser?.role !== "STUDENT" ? null : isRegistered ? (
             <button
               onClick={() => {
                 onClose();

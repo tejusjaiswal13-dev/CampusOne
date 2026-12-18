@@ -25,7 +25,6 @@ const tabs = new Set([
   "college-admin",
   "auth",
   "login",
-  "register",
   "forgot-password",
 ]);
 

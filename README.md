@@ -2,6 +2,10 @@
 
 **One Platform, Entire Campus** — BCA minor project for the Institute of Professional Studies, University of Allahabad. Existing React mobile design retained; Android packaging uses Capacitor's WebView, not React Native.
 
+## Start here
+
+Open [CampusOne.code-workspace](CampusOne.code-workspace) in VS Code. Use the [project map](PROJECT_MAP.md) to find each feature and the [offline presentation guide](docs/guides/PRESENTATION.md) to rehearse.
+
 ## Run locally
 
 Requirements: Node 22.12+ (CI uses Node 22), npm, Java 21 and Android SDK for APKs. SQLite uses better-sqlite3 native bindings; npm may need compiler tools if no prebuilt binary is available for your platform.
@@ -30,7 +34,7 @@ npm run lint
 npm test
 ```
 
-Build type-checks frontend and server and produces `dist/`. Lint fails on any warning. Tests run the original Node storage tests, then Vitest/React Testing Library/Supertest tests. CI runs install, lint, build and test. See [verification](docs/VERIFICATION.md) for actual results and limits.
+Build type-checks frontend and server and produces `dist/`. Lint fails on any warning. Tests run the original Node storage tests, then Vitest/React Testing Library/Supertest tests. CI runs install, lint, build and test. See [current QA record](docs/reports/QA-DEC14.md) for actual results and limits.
 
 ## Sample sign-ins
 
@@ -42,7 +46,7 @@ For locally seeded evaluation accounts, password: **CampusOne-Demo-2026!** (set 
 - HOD: `hod.ccet@allduniv.ac.in`
 - College admin: `admin.director@ips.allduniv.ac.in`
 
-Never publicly deploy the sample database/password. Faculty self-registration is pending until department/college approval; students can register normally. No self-registration of HOD or college admin. Password recovery/email verification/SSO are not implemented.
+Never publicly deploy the sample database/password. Self-registration is disabled; campus administrators provision student and faculty accounts. Password recovery/email verification/SSO are not implemented.
 
 ## Roles and enforcement
 
@@ -63,24 +67,25 @@ UI → Auth/App contexts → `src/services/api.ts` → Express validation/RBAC �
 
 `VITE_DEMO_MODE=true` allows fallback when the backend is unreachable. A visible **Demo/offline mode** badge and local sample profiles appear. Click the badge to retry the server; reconnect requires sign-in. Offline writes stay in the local sample store and are never uploaded as trusted changes. Auth/validation failures do not enable offline mode. Set the flag to `false` for production. API failure during a write reports an error rather than pretending it was saved.
 
-## AI
+## AI and timetable mapping
 
-Set server-only `AI_PROVIDER` (`openai`, `gemini`, `claude`), `AI_MODEL` and `AI_API_KEY`. Restart the API after changing them. Model availability depends on your account. No provider key was supplied for delivery, by user choice: live model output is **unverified**.
+Set AI_PROVIDER, AI_MODEL and AI_API_KEY in the server .env for PNG/JPEG transcription. Review and correct the extracted text before analysing and approving the proposed timetable. The approved version, assignments and notifications persist in SQLite. See [the faculty demo](docs/guides/DEMO.md).
 
-The assistant retrieves permitted records, ranks up to eight, requests short JSON answers and validates citations. It supports English/Hindi output, source navigation, loading/error/retry states and labelled Basic-mode fallback. Faculty/staff can generate editable circular drafts; students cannot. Notice details support summaries/Hindi summaries. Nothing generated is automatically published. See [AI design and evaluation](AI_DESIGN.md).
+The campus assistant retrieves permitted records, ranks up to eight, and validates citations. It supports English/Hindi, source navigation, retry states and a labelled Basic-mode fallback. Staff can generate editable circular drafts and summarize notices; nothing generated is published automatically. See [AI design and evaluation](docs/design/AI_DESIGN.md).
 
 ## Android
 
-See [Android build and signing](docs/ANDROID.md). Debug output: `android/app/build/outputs/apk/debug/app-debug.apk`. Native notice sharing is wired. Opt-in local reminders are configured from the notification center; they are device-scheduled reminders based on currently loaded records, not server push. Reconfigure after new content arrives. Haptics/keyboard dependencies were removed. Native runtime behaviour requires device testing.
+See [Android build and signing](docs/guides/ANDROID.md). Debug output: `android/app/build/outputs/apk/debug/app-debug.apk`. Native notice sharing is wired. Opt-in local reminders are configured from the notification center; they are device-scheduled reminders based on currently loaded records, not server push. Reconfigure after new content arrives. Haptics/keyboard dependencies were removed. Native runtime behaviour requires device testing.
 
 ## Documentation and screenshots
 
-- [Architecture](docs/ARCHITECTURE.md) · [ER diagram](docs/ER.md) · [API](docs/API.md)
-- [Five-minute demonstration](docs/DEMO.md) · [Project synopsis](PROJECT_SYNOPSIS_REPORT.md)
-- Screenshots placeholder: capture the final password login, home, submission and approval screens on your evaluation device. Existing design is preserved.
+- [Architecture](docs/design/ARCHITECTURE.md) · [ER diagram](docs/design/ER.md) · [API](docs/design/API.md)
+- [Five-minute demonstration](docs/guides/DEMO.md) · [Project synopsis](docs/reports/PROJECT_SYNOPSIS_REPORT.md)
+- [Mobile screenshots](docs/screenshots/mobile) · [Presentation screenshots](docs/screenshots/ppt)
 
 ## Honest limitations
 
-Seed dates/details are sample information, not verified university announcements. Existing sample timetable/roster information is labelled. No real attendance/RFID, Web Push, 2G/3G performance benchmark, institutional hall-ticket issuing, attachment upload, password recovery or automatic timetable extraction exists. Some management operations are API-only (see API reference). CI/browser/API checks do not replace physical-device or live-provider testing. Candidate Tejus Jaiswal's enrollment number is U2446067; the seeded demo student uses a distinct sample roll number.
+Seed records are synthetic. Physical-device runtime, push delivery and public hosting remain unverified. Enrollment and attendance must be supplied by the institution.
 
-MIT licensed. See AUDIT.md for the original measured baseline.
+MIT licensed. See [the audit](docs/reports/AUDIT.md) for the original measured baseline.
+

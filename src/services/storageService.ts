@@ -25,9 +25,13 @@ import {
   InAppNotification,
   Notice,
   User,
+  Timetable,
 } from "../types";
 
+export type LocalSchedule = Timetable & { allocations: Record<string, NonNullable<User["assignedClasses"]>> };
+
 const KEYS = {
+  SCHEDULES: "ips_schedules_v1",
   DEPARTMENTS: "ips_departments_v1",
   USERS: "ips_users_v1",
   CURRENT_USER_ID: "ips_current_user_id_v1",
@@ -134,7 +138,22 @@ export const StorageService = {
   },
 
   // Users
-  getUsers: (): User[] => getStored<User[]>(KEYS.USERS, SEED_USERS),
+  getSchedules: (): LocalSchedule[] => getStored(KEYS.SCHEDULES, []),
+  saveSchedules: (rows: LocalSchedule[]) => {
+    // One write commits the timetable and its teaching assignments together.
+    localStorage.setItem(KEYS.SCHEDULES, JSON.stringify(rows));
+  },
+  getUsers: (): User[] => {
+    const schedules = StorageService.getSchedules();
+    return getStored<User[]>(KEYS.USERS, SEED_USERS).map(user => {
+      if (user.role !== "FACULTY" || !schedules.length) return user;
+      const rows = schedules.filter(row => row.departmentCode === user.departmentCode);
+      const kept = (user.assignedClasses ?? []).filter(group => !rows.some(row =>
+        row.course === group.course && row.semester === group.semester &&
+        (row.section ?? "") === (group.section ?? "")));
+      return { ...user, assignedClasses: [...kept, ...rows.flatMap(row => row.allocations[user.id] ?? [])] };
+    });
+  },
   getUserById: (id: string): User | undefined => {
     return StorageService.getUsers().find((u) => u.id === id);
   },

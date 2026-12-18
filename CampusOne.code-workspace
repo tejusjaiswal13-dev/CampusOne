@@ -1,0 +1,24 @@
+{
+  "folders": [{ "name": "CampusOne", "path": "." }],
+  "settings": {
+    "explorer.compactFolders": false,
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.patterns": {
+      "package.json": "package-lock.json",
+      "tsconfig.json": "tsconfig.*.json",
+      "vite.config.ts": "vitest.config.ts",
+      "README.md": "LICENSE, CampusOne.code-workspace"
+    },
+    "files.exclude": {
+      "**/node_modules": true,
+      "dist": true,
+      "dist-android.local": true,
+      "logs": true,
+      "**/*.log": true,
+      "android/.gradle": true,
+      "android/**/build": true,
+      "android/app/src/main/assets/public": true,
+      "android/capacitor-cordova-android-plugins": true
+    }
+  }
+}

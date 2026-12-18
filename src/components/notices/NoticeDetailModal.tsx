@@ -213,8 +213,7 @@ export const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
             {notice.description}
           </div>
 
-          {/* Simulated PDF Attachment Preview */}
-          {notice.attachmentName && (
+          {notice.attachmentName && notice.attachmentUrl?.startsWith("https://") && (
             <div className="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -226,8 +225,7 @@ export const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
                       {notice.attachmentName}
                     </h4>
                     <p className="text-[11px] text-slate-500">
-                      {notice.attachmentSize || "Official PDF Document"} •
-                      Digitally Signed
+                      {notice.attachmentSize || "Attachment"}
                     </p>
                   </div>
                 </div>
@@ -241,17 +239,7 @@ export const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
                 </button>
               </div>
 
-              {/* Simulated document page box */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200/80 text-[11px] text-slate-500 font-mono space-y-1 shadow-inner">
-                <p className="font-bold text-slate-700">
-                  --- [OFFICIAL ATTACHMENT PREVIEW] ---
-                </p>
-                <p>
-                  INSTITUTE OF PROFESSIONAL STUDIES • UNIVERSITY OF ALLAHABAD
-                </p>
-                <p>SUBJECT: {notice.title}</p>
-                <p>CAMPUS RECORD · CONFIRM AUTHENTICITY WITH THE ISSUER</p>
-              </div>
+
             </div>
           )}
 
@@ -271,7 +259,7 @@ export const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
 
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>IPS Authenticated</span>
+              <span>{notice.status.replaceAll("_", " ")}</span>
             </div>
           </div>
         </div>

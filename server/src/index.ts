@@ -1,5 +1,7 @@
+import express from "express";
 import { createProvider } from "./ai/provider";
 import { mountAI } from "./ai/routes";
+import { mountTimetables } from "./timetableRoutes";
 import "dotenv/config";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -19,7 +21,10 @@ const server = createApp(store, {
   secret: process.env.JWT_SECRET || "",
   origins: process.env.CORS_ORIGINS?.split(","),
 });
-mountAI(server, createProvider());
+const provider = createProvider();
+mountAI(server, provider);
+mountTimetables(server, provider);
+server.app.use(express.static("dist"));
 server
   .finish()
   .listen(Number(process.env.PORT || 3001), "0.0.0.0", () =>

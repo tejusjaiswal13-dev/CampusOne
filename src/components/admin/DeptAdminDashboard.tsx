@@ -1,3 +1,4 @@
+import { TimetableImportPanel } from "./TimetableImportPanel";
 import { exportText, csv } from "../../services/exportService";
 import {
   AlertTriangle,
@@ -19,7 +20,7 @@ import { useAuth } from "../../context/AuthState";
 export const DeptAdminDashboard: React.FC = () => {
   const { currentUser } = useAuth();
   const {
-    users,
+    feedState, refreshAllData, users,
     approveAccount,
     notices,
     events,
@@ -38,6 +39,10 @@ export const DeptAdminDashboard: React.FC = () => {
   const deptCode = currentUser?.departmentCode || "CCET";
 
   // Department-filtered content (STRICT DEPARTMENT ISOLATION)
+  const students = users.filter(u => u.role === "STUDENT" && u.departmentCode === deptCode);
+  const [studentQuery, setStudentQuery] = useState("");
+  const matching = students.filter(u => [u.name, u.studentOrEmpId, u.email, u.course, u.semester, u.section]
+    .join(" ").toLowerCase().includes(studentQuery.toLowerCase().trim()));
   const deptNotices = notices.filter((n) => n.departmentCode === deptCode);
   const deptEvents = events.filter((e) => e.departmentCode === deptCode);
   const deptFaculty = faculty.filter((f) => f.departmentCode === deptCode);
@@ -55,7 +60,10 @@ export const DeptAdminDashboard: React.FC = () => {
   const [rejectionReason, setRejectionReason] = useState("");
 
   // Metrics
-  const totalViews = deptNotices.reduce((acc, n) => acc + n.viewsCount, 0);
+  const published = deptNotices.filter(n => n.status === "APPROVED").length;
+  const reviewed = [...deptNotices, ...deptEvents].filter(n => n.publisherRole === "FACULTY" &&
+    (n.status === "APPROVED" || n.status === "REJECTED"));
+  const approved = reviewed.filter(n => n.status === "APPROVED").length;
   const totalRegistrations = registrations.filter(
     (r) => r.departmentCode === deptCode,
   ).length;
@@ -99,7 +107,17 @@ export const DeptAdminDashboard: React.FC = () => {
             </button>
           </div>
         ))}
-      {/* HOD Hero Banner */}
+      <details className="p-4 bg-white rounded-xl"><summary className="cursor-pointer font-semibold">Timetable import</summary><TimetableImportPanel /></details>
+      <details className="rounded-xl bg-white p-4">
+        <summary className="cursor-pointer font-semibold">Department students ({students.length})</summary>
+        {feedState === "loading" ? <p role="status">Loading students…</p> :
+          feedState === "error" ? <button onClick={() => void refreshAllData()}>Could not load students. Retry</button> :
+          <><input type="search" aria-label="Search department students" placeholder="Name, enrollment, email or class"
+            value={studentQuery} onChange={e => setStudentQuery(e.target.value)} className="mt-3 w-full rounded-xl border p-3 text-sm" />
+            {matching.length ? matching.map(u => <p className="py-2 text-sm [overflow-wrap:anywhere]" key={u.id}>
+              {u.name} · {u.studentOrEmpId} · {u.course} · Semester {u.semester ?? "unassigned"} {u.section && "· Section " + u.section} · {u.email}
+            </p>) : <p>No students to display.</p>}</>}
+      </details>
       <div
         className="text-white rounded-2xl p-5 sm:p-6 shadow-sm"
         style={{ backgroundColor: "#0a1628", border: "1px solid #1e3a5f" }}
@@ -147,7 +165,7 @@ export const DeptAdminDashboard: React.FC = () => {
             <span className="text-[11px] uppercase font-bold text-slate-400 block">
               Total Students
             </span>
-            <span className="text-xl font-semibold text-white">420+</span>
+            <span className="text-xl font-semibold text-white">{students.length}</span>
           </div>
 
           <div className="p-3 bg-white/5 rounded-2xl border border-white/10">
@@ -170,7 +188,7 @@ export const DeptAdminDashboard: React.FC = () => {
 
           <div className="p-3 bg-white/5 rounded-2xl border border-white/10">
             <span className="text-[11px] uppercase font-bold text-emerald-300 block">
-              Active Notices
+              Department notices
             </span>
             <span className="text-xl font-semibold text-emerald-400">
               {deptNotices.length}
@@ -526,10 +544,10 @@ export const DeptAdminDashboard: React.FC = () => {
           <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs text-center">
             <Eye className="w-8 h-8 text-blue-900 mx-auto mb-2" />
             <span className="text-2xl font-semibold text-slate-900 block">
-              {totalViews}
+              {published}
             </span>
             <span className="text-xs font-semibold text-slate-500">
-              Total Notice Impressions
+              Published notices
             </span>
           </div>
 
@@ -546,10 +564,10 @@ export const DeptAdminDashboard: React.FC = () => {
           <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs text-center">
             <ShieldCheck className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
             <span className="text-2xl font-semibold text-slate-900 block">
-              100%
+              {reviewed.length ? Math.round(100 * approved / reviewed.length) + "%" : "No decisions"}
             </span>
             <span className="text-xs font-semibold text-slate-500">
-              Official Endorsement Rate
+              Approval rate for reviewed faculty submissions
             </span>
           </div>
         </div>

@@ -6,22 +6,26 @@ import { ContentScope, EventCategory } from "../../types";
 
 export const CreateEventModal: React.FC = () => {
   const { currentUser, role } = useAuth();
-  const { isCreateEventOpen, setIsCreateEventOpen, handleCreateEvent } =
+  const { departments, isCreateEventOpen, setIsCreateEventOpen, handleCreateEvent } =
     useApp();
 
+  const [saving, setSaving] = useState(false);
+  const [department, setDepartment] = useState("");
+  const target = role === "COLLEGE_ADMIN" ? departments.find(d => d.code === department) ?? departments[0] : undefined;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<EventCategory>("Workshop");
   const [scope, setScope] = useState<ContentScope>(
     role === "COLLEGE_ADMIN" ? "COLLEGE" : "DEPARTMENT",
   );
-  const [date, setDate] = useState("2026-10-12");
-  const [time, setTime] = useState("11:00 AM - 02:30 PM");
-  const [venue, setVenue] = useState("IPS Central Auditorium");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [venue, setVenue] = useState("");
   const [speaker, setSpeaker] = useState("");
   const [totalSeats, setTotalSeats] = useState(80);
   const [registrationDeadline, setRegistrationDeadline] =
-    useState("2026-10-10");
+    useState("");
 
   if (!isCreateEventOpen) return null;
 
@@ -29,28 +33,34 @@ export const CreateEventModal: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim()) return;
+    if (saving || !title.trim() || !description.trim()) return;
 
+    setSaving(true);
     const saved = await handleCreateEvent({
       title,
       description,
       category,
       scope,
+      departmentId: target?.id,
+      departmentCode: target?.code,
       date,
       time,
       venue,
-      speaker: speaker || "Invited Industry Expert",
+      speaker: speaker.trim() || undefined,
       totalSeats: Number(totalSeats),
       availableSeats: Number(totalSeats),
       registrationDeadline,
-      organizer: `${currentUser?.departmentCode || "IPS"} Department`,
+      organizer: scope === "COLLEGE" ? "IPS" : (target?.code || currentUser?.departmentCode) + " Department",
     });
 
+    setSaving(false);
     if (!saved) return;
+    setScope(role === "COLLEGE_ADMIN" ? "COLLEGE" : "DEPARTMENT");
     setIsCreateEventOpen(false);
     setTitle("");
     setDescription("");
     setSpeaker("");
+    setDate(""); setRegistrationDeadline(""); setTime(""); setVenue("");
   };
 
   return (
@@ -95,7 +105,7 @@ export const CreateEventModal: React.FC = () => {
             <input
               type="text"
               required
-              value={title}
+              aria-label="Event title" maxLength={500} value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Cyber Security Summit / Python Hands-On Bootcamp..."
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium focus:ring-2 focus:ring-amber-500"
@@ -127,13 +137,13 @@ export const CreateEventModal: React.FC = () => {
                 Scope
               </label>
               <select
-                value={scope}
+                aria-label="Audience" value={scope}
                 disabled={role === "FACULTY"}
                 onChange={(e) => setScope(e.target.value as ContentScope)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-semibold cursor-pointer disabled:bg-slate-100"
               >
                 <option value="DEPARTMENT">
-                  Department Level ({currentUser?.departmentCode})
+                  {role === "COLLEGE_ADMIN" ? "One department" : currentUser?.departmentCode}
                 </option>
                 {role === "COLLEGE_ADMIN" && (
                   <option value="COLLEGE">Entire College</option>
@@ -141,6 +151,13 @@ export const CreateEventModal: React.FC = () => {
               </select>
             </div>
           </div>
+          {role === "COLLEGE_ADMIN" && scope === "DEPARTMENT" && <label className="block font-semibold">
+            Target department
+            <select className="w-full border p-3 rounded-xl mt-1" value={target?.code ?? ""}
+              onChange={e => setDepartment(e.target.value)} required>
+              {departments.map(d => <option key={d.id} value={d.code}>{d.code} · {d.name}</option>)}
+            </select>
+          </label>}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -150,7 +167,7 @@ export const CreateEventModal: React.FC = () => {
               <input
                 type="date"
                 required
-                value={date}
+                min={today} aria-label="Event date" value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 cursor-pointer"
               />
@@ -161,7 +178,7 @@ export const CreateEventModal: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={time}
+                required aria-label="Event time" value={time}
                 onChange={(e) => setTime(e.target.value)}
                 placeholder="10:00 AM - 01:00 PM"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
@@ -177,7 +194,7 @@ export const CreateEventModal: React.FC = () => {
               <input
                 type="text"
                 required
-                value={venue}
+                aria-label="Venue" value={venue}
                 onChange={(e) => setVenue(e.target.value)}
                 placeholder="e.g. CCET Lab 2 / Senate Hall"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
@@ -189,7 +206,7 @@ export const CreateEventModal: React.FC = () => {
               </label>
               <input
                 type="text"
-                value={speaker}
+                aria-label="Speaker" value={speaker}
                 onChange={(e) => setSpeaker(e.target.value)}
                 placeholder="e.g. Er. Manish Verma (AWS)"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
@@ -204,9 +221,9 @@ export const CreateEventModal: React.FC = () => {
               </label>
               <input
                 type="number"
-                min={10}
+                required min={1}
                 max={500}
-                value={totalSeats}
+                aria-label="Available seats" value={totalSeats}
                 onChange={(e) => setTotalSeats(Number(e.target.value))}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
               />
@@ -217,7 +234,7 @@ export const CreateEventModal: React.FC = () => {
               </label>
               <input
                 type="date"
-                value={registrationDeadline}
+                required min={today} max={date || undefined} aria-label="Registration deadline" value={registrationDeadline}
                 onChange={(e) => setRegistrationDeadline(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 cursor-pointer"
               />
@@ -231,7 +248,7 @@ export const CreateEventModal: React.FC = () => {
             <textarea
               required
               rows={3}
-              value={description}
+              aria-label="Event description" maxLength={20000} value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe objectives, prerequisites, topics covered, and certificates..."
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium focus:ring-2 focus:ring-amber-500"
@@ -247,7 +264,7 @@ export const CreateEventModal: React.FC = () => {
               Cancel
             </button>
             <button
-              type="submit"
+              type="submit" disabled={saving || (role === "COLLEGE_ADMIN" && scope === "DEPARTMENT" && !target)}
               className="px-5 py-2 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl shadow-xs cursor-pointer"
             >
               {isFaculty ? "Submit Proposal to HOD" : "Publish Official Event"}

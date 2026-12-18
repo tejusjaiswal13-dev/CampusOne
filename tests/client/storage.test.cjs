@@ -40,7 +40,7 @@ function setup() {
   return {
     load,
     localStorage,
-    service: load(path.resolve(__dirname, "../src/services/storageService.ts"))
+    service: load(path.resolve(__dirname, "../../src/services/storageService.ts"))
       .StorageService,
   };
 }
@@ -139,7 +139,7 @@ test("past, expired and unapproved events reject registration", () => {
 test("Sunday has no substituted Monday class and unknown departments stay empty", () => {
   const { load } = setup();
   const { calculateCurrentAndNextClass } = load(
-    path.resolve(__dirname, "../src/data/timetableData.ts"),
+    path.resolve(__dirname, "../../src/data/timetableData.ts"),
   );
   const sunday = calculateCurrentAndNextClass(
     "CCET",
@@ -159,7 +159,7 @@ test("Sunday has no substituted Monday class and unknown departments stay empty"
 test("campus guide uses only approved scoped data and does not invent exams", () => {
   const { load } = setup();
   const { answerCampusQuery } = load(
-    path.resolve(__dirname, "../src/services/campusGuide.ts"),
+    path.resolve(__dirname, "../../src/services/assistant/campusGuide.ts"),
   );
   const data = {
     user: { departmentCode: "CCET", semester: 1 },

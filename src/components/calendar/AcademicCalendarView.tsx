@@ -14,10 +14,10 @@ export const AcademicCalendarView: React.FC = () => {
   const [viewMode, setViewMode] = useState<"MONTH" | "WEEK" | "LIST">("MONTH");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
 
-  // Month navigation (Defaults to September 2026 for academic session)
-  const [currentYear, setCurrentYear] = useState(2026);
-  const [currentMonth, setCurrentMonth] = useState(8); // 8 = September (0-indexed)
-  const [selectedDay, setSelectedDay] = useState<number | null>(21); // Default to internal exam day
+  const today = new Date();
+  const [currentYear, setCurrentYear] = useState(today.getFullYear());
+  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+  const [selectedDay, setSelectedDay] = useState<number | null>(today.getDate());
 
   const monthNames = [
     "January",
@@ -68,7 +68,7 @@ export const AcademicCalendarView: React.FC = () => {
       if (selectedCategory !== "ALL" && item.category !== selectedCategory)
         return false;
       return true;
-    });
+    }).sort((a,b) => a.startDate.localeCompare(b.startDate));
   }, [calendar, selectedCategory]);
 
   // Calendar matrix calculations
@@ -76,10 +76,8 @@ export const AcademicCalendarView: React.FC = () => {
   const firstDayWeekday = new Date(currentYear, currentMonth, 1).getDay(); // 0 = Sun
 
   const getDayEvents = (day: number) => {
-    const monthStr = String(currentMonth + 1).padStart(2, "0");
-    const dayStr = String(day).padStart(2, "0");
-    const targetDate = `${currentYear}-${monthStr}-${dayStr}`;
-
+    const date = new Date(currentYear, currentMonth, day);
+    const targetDate = date.toLocaleDateString("en-CA");
     return filteredItems.filter((item) => {
       if (item.startDate === targetDate) return true;
       if (
@@ -92,6 +90,21 @@ export const AcademicCalendarView: React.FC = () => {
       return false;
     });
   };
+
+  const anchor = new Date(currentYear, currentMonth, selectedDay ?? 1);
+  const monday = anchor.getDate() - (anchor.getDay() + 6) % 7;
+  const week = Array.from({length: 7}, (_, index) => {
+    const day = new Date(currentYear, currentMonth, monday + index);
+    return {day: day.toLocaleDateString("en-US", {weekday:"short"}),
+      date: day.toLocaleDateString("en-US", {month:"short", day:"numeric"}),
+      events: getDayEvents(monday + index)};
+  });
+  function shiftWeek(offset:number) {
+    const date = new Date(currentYear, currentMonth, anchor.getDate() + offset * 7);
+    setCurrentYear(date.getFullYear());
+    setCurrentMonth(date.getMonth());
+    setSelectedDay(date.getDate());
+  }
 
   const selectedDayEvents = selectedDay ? getDayEvents(selectedDay) : [];
 
@@ -125,8 +138,7 @@ export const AcademicCalendarView: React.FC = () => {
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-slate-500">
-              Session 2026-27 • Approved by the Directorate, Institute of
-              Professional Studies, UoA.
+              Department and college dates, deadlines and holidays.
             </p>
           </div>
 
@@ -198,23 +210,23 @@ export const AcademicCalendarView: React.FC = () => {
               </h2>
               <div className="flex items-center gap-1">
                 <button
-                  onClick={handlePrevMonth}
+                  aria-label="Previous month" onClick={handlePrevMonth}
                   className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4 text-slate-600" />
                 </button>
                 <button
                   onClick={() => {
-                    setCurrentMonth(8);
-                    setCurrentYear(2026);
-                    setSelectedDay(21);
+                    setCurrentMonth(today.getMonth());
+                    setCurrentYear(today.getFullYear());
+                    setSelectedDay(today.getDate());
                   }}
                   className="px-2.5 py-1 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-50"
                 >
                   Current
                 </button>
                 <button
-                  onClick={handleNextMonth}
+                  aria-label="Next month" onClick={handleNextMonth}
                   className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
                 >
                   <ChevronRight className="w-4 h-4 text-slate-600" />
@@ -248,7 +260,7 @@ export const AcademicCalendarView: React.FC = () => {
                 const isSelected = selectedDay === day;
 
                 return (
-                  <div
+                  <button type="button" aria-pressed={isSelected}
                     key={`day-${day}`}
                     onClick={() => setSelectedDay(day)}
                     className={`h-14 sm:h-20 p-1 sm:p-2 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
@@ -293,7 +305,7 @@ export const AcademicCalendarView: React.FC = () => {
                         </div>
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -366,22 +378,15 @@ export const AcademicCalendarView: React.FC = () => {
         <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">
-              Exam & Sessional Week (Sep 21 - Sep 26, 2026)
+              {week[0].date} – {week[6].date}, {currentYear}
             </h2>
-            <span className="text-xs text-blue-900 font-bold bg-blue-50 px-2.5 py-1 rounded-lg">
-              First Sessional Cycle
-            </span>
+            <div className="flex">
+              <button aria-label="Previous week" className="p-3" onClick={() => shiftWeek(-1)}><ChevronLeft size={18}/></button>
+              <button aria-label="Next week" className="p-3" onClick={() => shiftWeek(1)}><ChevronRight size={18}/></button>
+            </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
-            {[
-              { day: "Mon", date: "Sep 21", events: getDayEvents(21) },
-              { day: "Tue", date: "Sep 22", events: getDayEvents(22) },
-              { day: "Wed", date: "Sep 23", events: getDayEvents(23) },
-              { day: "Thu", date: "Sep 24", events: getDayEvents(24) },
-              { day: "Fri", date: "Sep 25", events: getDayEvents(25) },
-              { day: "Sat", date: "Sep 26", events: getDayEvents(26) },
-            ].map((col) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+            {week.map((col) => (
               <div
                 key={col.day}
                 className="p-3 bg-slate-50 rounded-2xl border border-slate-200 min-h-[160px]"
@@ -412,7 +417,7 @@ export const AcademicCalendarView: React.FC = () => {
                   ))}
                   {col.events.length === 0 && (
                     <span className="text-[11px] text-slate-400 italic block py-4 text-center">
-                      Classes / Labs
+                      No entries
                     </span>
                   )}
                 </div>
@@ -426,7 +431,7 @@ export const AcademicCalendarView: React.FC = () => {
       {viewMode === "LIST" && (
         <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-3">
           <h2 className="text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
-            Chronological Academic Milestones (2026-27)
+            Academic milestones by date
           </h2>
 
           <div className="divide-y divide-slate-100">

@@ -12,7 +12,7 @@ Updated 19 November 2026 from the checked-out `codex/design-overhaul` branch.
 
 ## Implemented and documented
 
-The repository contains notice/event/exam/career/calendar/bookmark/class-notice APIs, account approval and content moderation workflows, search and role-aware feeds, local reminder/share integrations, grounded AI endpoints, Android Gradle configuration, seeded demo records, architecture/API/demo documents and CI configuration. Refer to `docs/API.md` and `docs/VERIFICATION.md` for endpoint and previous verification details. Some management functions remain API-only; the AI provider is not live-tested.
+The repository contains notice/event/exam/career/calendar/bookmark/class-notice APIs, account approval and content moderation workflows, search and role-aware feeds, local reminder/share integrations, grounded AI endpoints, Android Gradle configuration, seeded demo records, architecture/API/demo documents and CI configuration. Refer to `docs/design/API.md` and `docs/reports/VERIFICATION.md` for endpoint and previous verification details. Some management functions remain API-only; the AI provider is not live-tested.
 
 ## Current test run
 

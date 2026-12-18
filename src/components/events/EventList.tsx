@@ -11,13 +11,11 @@ import { useAuth } from "../../context/AuthState";
 import { CampusEvent, EventCategory } from "../../types";
 import { EmptyState } from "../common/EmptyState";
 import { EventCard } from "./EventCard";
-import { EventDetailModal } from "./EventDetailModal";
 import { EventRegisterModal } from "./EventRegisterModal";
 
 export const EventList: React.FC = () => {
   const {
     events,
-    selectedEvent,
     setSelectedEvent,
     setIsCreateEventOpen,
     departments,
@@ -41,7 +39,7 @@ export const EventList: React.FC = () => {
     { id: "Cultural", label: "🎭 Cultural & Theatre" },
   ];
 
-  const todayStr = "2026-09-09"; // Anchored to current academic session date
+  const todayStr = new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"});
 
   const filteredEvents = useMemo(() => {
     return events
@@ -91,7 +89,7 @@ export const EventList: React.FC = () => {
         }
         return new Date(b.date).getTime() - new Date(a.date).getTime();
       });
-  }, [events, activeTab, selectedCategory, selectedDept, searchQuery]);
+  }, [events, activeTab, selectedCategory, selectedDept, searchQuery, todayStr]);
 
   return (
     <div className="space-y-5 pb-16 md:pb-6 text-left">
@@ -256,17 +254,8 @@ export const EventList: React.FC = () => {
         </div>
       )}
 
-      {/* Detail Modal */}
-      <EventDetailModal
-        event={selectedEvent}
-        onClose={() => setSelectedEvent(null)}
-        onOpenRegister={() => {
-          if (selectedEvent) setRegisteringEvent(selectedEvent);
-        }}
-      />
-
-      {/* Register / Ticket Pass Modal */}
       <EventRegisterModal
+        key={registeringEvent?.id}
         event={registeringEvent}
         onClose={() => setRegisteringEvent(null)}
       />

@@ -2,43 +2,19 @@ import { CheckCircle2, Send } from "lucide-react";
 import React, { useState } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
-import { ClassNoticeType, FacultyClassAssignment } from "../../types";
+import { ClassNoticeType } from "../../types";
 
 export const FacultyDirectNoticeView: React.FC = () => {
   const { currentUser } = useAuth();
-  const { handleSendClassNotice, getFacultySentClassNotices } = useApp();
-
-  const assignedClasses: FacultyClassAssignment[] =
-    currentUser?.assignedClasses || [
-      {
-        id: "cls-assign-1",
-        course: "BCA",
-        semester: 5,
-        subjectCode: "BCA-502",
-        subjectName: "Database Management Systems & SQL",
-        room: "Room B-204 (2nd Floor)",
-        studentCount: 64,
-      },
-      {
-        id: "cls-assign-2",
-        course: "MCA",
-        semester: 3,
-        subjectCode: "MCA-301",
-        subjectName: "Advanced Database Systems & Distributed NoSQL",
-        room: "Software Lab 2",
-        studentCount: 48,
-      },
-    ];
-
-  const [selectedClassId, setSelectedClassId] = useState(
-    assignedClasses[0]?.id || "",
-  );
+  const { handleSendClassNotice, getFacultySentClassNotices, teachingGroups: assignedClasses,
+    selectedClassId, setSelectedClassId, feedState, refreshAllData } = useApp();
   const [noticeType, setNoticeType] = useState<ClassNoticeType>("ROOM_CHANGED");
+  const [sending,setSending] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
 
   const selectedClass =
-    assignedClasses.find((c) => c.id === selectedClassId) || assignedClasses[0];
+    selectedClassId ? assignedClasses.find(c => c.id === selectedClassId) : assignedClasses[0];
   const sentNotices = getFacultySentClassNotices();
 
   const presets = [
@@ -68,22 +44,31 @@ export const FacultyDirectNoticeView: React.FC = () => {
     },
   ];
 
+  if (feedState === "loading") return <p role="status">Loading assigned classes…</p>;
+  if (feedState === "error") return <button onClick={() => void refreshAllData()}>Could not load classes. Retry</button>;
+  if (!selectedClass && assignedClasses.length) return <button onClick={() => {
+    setSelectedClassId(""); setTitle(""); setMessage("");
+  }}>Your assignment changed. Choose a new class</button>;
+  if (!selectedClass || !currentUser) return <p>No classes assigned to your account.</p>;
+
   const handleApplyPreset = (preset: (typeof presets)[0]) => {
     setNoticeType(preset.type);
     setTitle(preset.defaultTitle);
     setMessage(preset.defaultMsg);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !message.trim()) return;
+    if (sending || !title.trim() || !message.trim()) return;
 
-    handleSendClassNotice({
-      facultyId: currentUser?.id || "user-faculty-1",
+    setSending(true);
+    const saved = await handleSendClassNotice({
+      facultyId: currentUser.id,
       facultyName: currentUser?.name || "Faculty Member",
       facultyDesignation: currentUser?.designation || "Assistant Professor",
-      departmentCode: currentUser?.departmentCode || "CCET",
+      departmentCode: currentUser.departmentCode,
       course: selectedClass.course,
+      section: selectedClass.section,
       semester: selectedClass.semester,
       subjectCode: selectedClass.subjectCode,
       subjectName: selectedClass.subjectName,
@@ -92,6 +77,8 @@ export const FacultyDirectNoticeView: React.FC = () => {
       noticeType,
     });
 
+    setSending(false);
+    if (!saved) return;
     setTitle("");
     setMessage("");
   };
@@ -112,7 +99,7 @@ export const FacultyDirectNoticeView: React.FC = () => {
           Direct Class Communication
         </h1>
         <p className="text-xs text-slate-300 mt-1 max-w-xl">
-          Instantly notify students enrolled in your assigned classes about
+          Notify students enrolled in your assigned classes about
           cancellations, room changes, and assignment updates without requiring
           HOD approval.
         </p>
@@ -142,9 +129,9 @@ export const FacultyDirectNoticeView: React.FC = () => {
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {assignedClasses.map((cls) => {
-              const isSelected = selectedClassId === cls.id;
+              const isSelected = selectedClass.id === cls.id;
               return (
-                <div
+                <button type="button" aria-pressed={isSelected}
                   key={cls.id}
                   onClick={() => setSelectedClassId(cls.id)}
                   className={`p-3 rounded-2xl border transition-all cursor-pointer ${
@@ -165,9 +152,9 @@ export const FacultyDirectNoticeView: React.FC = () => {
                     {cls.subjectName}
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {cls.subjectCode} • {cls.room}
+                    {cls.section && `Section ${cls.section} • `}{cls.subjectCode} • {cls.room}
                   </p>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -226,13 +213,13 @@ export const FacultyDirectNoticeView: React.FC = () => {
           <p className="text-[11px] text-slate-500">
             Target Audience:{" "}
             <strong>
-              {selectedClass.course} Sem {selectedClass.semester} (
+              {selectedClass.course} Sem {selectedClass.semester} {selectedClass.section && "· Section " + selectedClass.section} (
               {selectedClass.studentCount} students)
             </strong>
           </p>
 
           <button
-            type="submit"
+            type="submit" disabled={sending}
             className="px-6 py-2.5 bg-indigo-900 hover:bg-indigo-800 text-white rounded-2xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95"
           >
             <Send className="w-3.5 h-3.5 text-amber-400" />
@@ -247,7 +234,7 @@ export const FacultyDirectNoticeView: React.FC = () => {
           <h3 className="font-extrabold text-sm text-slate-900">
             Sent Class Notices Log ({sentNotices.length})
           </h3>
-          <span className="text-[11px] text-slate-400">Delivered Directly</span>
+          <span className="text-[11px] text-slate-400">Sent messages</span>
         </div>
 
         {sentNotices.length === 0 ? (
@@ -296,7 +283,7 @@ export const FacultyDirectNoticeView: React.FC = () => {
                   <span>Subject: {cn.subjectName}</span>
                   <span className="font-bold text-emerald-700 flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Delivered to Students
+                    Published to class
                   </span>
                 </div>
               </div>

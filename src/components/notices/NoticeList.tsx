@@ -5,13 +5,11 @@ import { useAuth } from "../../context/AuthState";
 import { NoticeCategory } from "../../types";
 import { EmptyState } from "../common/EmptyState";
 import { NoticeCard } from "./NoticeCard";
-import { NoticeDetailModal } from "./NoticeDetailModal";
 
 export const NoticeList: React.FC = () => {
   const {
     notices,
     departments,
-    selectedNotice,
     setSelectedNotice,
     setIsCreateNoticeOpen,
   } = useApp();
@@ -297,11 +295,6 @@ export const NoticeList: React.FC = () => {
         </div>
       )}
 
-      {/* Notice Detail Modal */}
-      <NoticeDetailModal
-        notice={selectedNotice}
-        onClose={() => setSelectedNotice(null)}
-      />
     </div>
   );
 };
