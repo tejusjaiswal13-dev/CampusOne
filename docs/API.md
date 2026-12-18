@@ -7,7 +7,7 @@ Base URL: `/api`. JSON request/response. Protected endpoints require `Authorizat
 - GET /health — availability, no auth.
 - GET /departments — public department catalog.
 - POST /auth/login — `{email,password}`; returns `{user,token}`. 20 auth attempts per 15 minutes/IP shared with signup.
-- POST /auth/register — `{name,email,password,studentOrEmpId,role,departmentCode,course?,semester?,phone?}`. Password 12–72 characters. STUDENT active; FACULTY pending, no token; administrator roles forbidden.
+- POST /auth/register — returns 403. Accounts are provisioned through campus administration; self-registration is disabled.
 - GET /auth/me — authenticated profile.
 - PATCH /auth/profile — own `{name?,phone?,semester?}` only.
 - POST /auth/logout — `{}`, revokes current session.
@@ -53,5 +53,6 @@ All AI routes are authenticated; shared quota 12/minute/user.
 - POST /ai/ask — `{question,language?:"auto"|"en"|"hi"}`; returns `{answer,sources:[{type,id,title}],mode}`. No matches bypass the model. Missing provider/failure returns 503; frontend uses Basic mode.
 - POST /ai/draft — `{points,language?}`, faculty/HOD/college admin, editable `{title,description,requiresReview:true}`; no persistence/publication.
 - POST /ai/summarize — `{noticeId,language?}`, only accessible notice. Summary plus explicitly provided deadlines.
+- POST /ai/timetable — college administrator only; `{text,departmentCode,semester,section}`. Text is limited to 30,000 characters. Returns validated proposed class rows and warnings; it does not write database records. The client requires administrator review and saves confirmed mappings in local device storage.
 
 See AI_DESIGN.md for provider and privacy boundaries.

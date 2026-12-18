@@ -43,52 +43,6 @@ export const AuthService = {
     return { success: true, user };
   },
 
-  register: (payload: {
-    name: string;
-    email: string;
-    studentOrEmpId: string;
-    role: UserRole;
-    departmentCode: string;
-    course?: string;
-    semester?: number;
-    phone?: string;
-  }): { success: boolean; user?: User; error?: string } => {
-    const users = StorageService.getUsers();
-    const existing = users.find(
-      (u) => u.email.toLowerCase() === payload.email.toLowerCase(),
-    );
-    if (existing) {
-      return {
-        success: false,
-        error: "An account with this email already exists.",
-      };
-    }
-
-    const dept = StorageService.getDepartmentByCode(payload.departmentCode);
-    const departmentName = dept ? dept.name : "Computer Applications";
-    const departmentId = dept ? dept.id : "dept-ccet";
-
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      name: payload.name,
-      email: payload.email,
-      role: payload.role,
-      studentOrEmpId: payload.studentOrEmpId,
-      departmentId,
-      departmentCode: payload.departmentCode,
-      departmentName,
-      course: payload.course,
-      semester: payload.semester,
-      phone: payload.phone,
-      avatar: "/avatar-placeholder.svg",
-      createdAt: new Date().toISOString(),
-    };
-
-    StorageService.saveUser(newUser);
-    StorageService.setCurrentUserId(newUser.id);
-    return { success: true, user: newUser };
-  },
-
   // Permissions helpers
   canManageCollege: (user: User | null): boolean => {
     return user?.role === "COLLEGE_ADMIN";

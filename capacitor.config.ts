@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.ips.campusone",
   appName: "CampusOne",
-  webDir: "dist",
+  webDir: process.env.CAMPUS_WEB_DIR || "dist",
   server: {
     androidScheme: "https",
   },
@@ -36,3 +36,4 @@ const config: CapacitorConfig = {
 };
 
 export default config;
+

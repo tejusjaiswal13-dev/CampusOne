@@ -1,20 +1,8 @@
 import { createContext, useContext } from "react";
 import type { User, UserRole } from "../types";
-export interface RegistrationInput {
-  name: string;
-  email: string;
-  password: string;
-  studentOrEmpId: string;
-  role: UserRole;
-  departmentCode: string;
-  course?: string;
-  semester?: number;
-  phone?: string;
-}
 export interface AuthResult {
   success: boolean;
   error?: string;
-  pending?: boolean;
 }
 export interface AuthContextType {
   currentUser: User | null;
@@ -24,7 +12,6 @@ export interface AuthContextType {
   ready: boolean;
   login: (email: string, password: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
-  register: (input: RegistrationInput) => Promise<AuthResult>;
   updateProfile: (updates: Partial<User>) => Promise<void>;
   switchDemoRole: (role: UserRole, departmentCode?: string) => void;
   enterDemo: () => void;

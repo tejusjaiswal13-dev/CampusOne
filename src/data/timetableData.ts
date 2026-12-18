@@ -466,6 +466,7 @@ export const DEPARTMENT_TIMETABLES: Record<string, DaySchedule[]> = {
 export function calculateCurrentAndNextClass(
   departmentCode = "CCET",
   simulatedDate?: Date,
+  week?: DaySchedule[],
 ) {
   const now = simulatedDate || new Date();
   const dayNames = [
@@ -478,7 +479,8 @@ export function calculateCurrentAndNextClass(
     "Saturday",
   ] as const;
   const currentDayName = dayNames[now.getDay()];
-  const weekSchedule = DEPARTMENT_TIMETABLES[departmentCode] || [];
+  // An explicit week (from the API) wins; otherwise use the sample data.
+  const weekSchedule = week ?? (DEPARTMENT_TIMETABLES[departmentCode] || []);
   const minutes = (time: string) => {
     const [h, m] = time.split(":").map(Number);
     return h * 60 + m;

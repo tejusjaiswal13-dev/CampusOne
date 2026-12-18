@@ -25,7 +25,7 @@ export const Toast: React.FC = () => {
   const config = typeConfig[toastType || "info"];
 
   return (
-    <div className="fixed bottom-20 md:bottom-8 right-4 md:right-8 z-50 max-w-sm w-full animate-bounce-short">
+    <div role={toastType === "error" ? "alert" : "status"} className="fixed bottom-20 md:bottom-8 right-4 md:right-8 z-50 max-w-sm w-[calc(100%-2rem)] animate-bounce-short">
       <div
         className={`flex items-center justify-between p-3.5 rounded-xl shadow-sm border backdrop-blur-md ${config.bg}`}
       >
@@ -34,7 +34,7 @@ export const Toast: React.FC = () => {
           <p className="text-sm font-medium leading-snug">{toastMessage}</p>
         </div>
         <button
-          onClick={clearToast}
+          aria-label="Dismiss message" onClick={clearToast}
           className="p-1 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition-colors ml-2"
         >
           <X className="w-4 h-4" />

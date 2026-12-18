@@ -1,11 +1,16 @@
-# Five-minute viva demonstration
+# Faculty demo
 
-Preparation: start API and Vite with .env configured, seeded sample password CampusOne-Demo-2026!, demo fallback enabled. Explain that seed information is illustrative. If no AI key is configured, say that live inference is not being demonstrated; show the mocked test results and graceful fallback.
+Double-click START-CAMPUSONE-DEMO.bat in this folder. Leave its window open. On the laptop open http://localhost:3210. Connect the phone to the same private Wi-Fi and open http://<laptop-Wi-Fi-IPv4>:3210. First check /api/health from the phone if the page does not open. Allow TCP 3210 on the trusted private subnet if Windows Firewall blocks it.
 
-1. **0:00–1:00 Student:** sign in as aarav.sharma@ips.allduniv.ac.in. Open notices, search, save a notice, reload and show persistence. Try `#/users`: Not authorised. Explain that the API separately returns 403 even if the UI is bypassed.
-2. **1:00–2:00 Faculty:** sign out; sign in as pradeep.kumar@ips.allduniv.ac.in. Create a department circular with actual demo facts. If AI configured, put rough points in Draft with AI, inspect/edit generated text and submit. Show PENDING_APPROVAL. If not configured, enter manually and explain the visible error.
-3. **2:00–3:00 HOD:** sign in as hod.ccet@allduniv.ac.in; review the circular and approve/reject. Explain own-department-only enforcement and pending faculty account approval. Log back in as student to show approved content.
-4. **3:00–4:00 College admin:** sign in as admin.director@ips.allduniv.ac.in. Show users and calendar, create a clearly labelled demonstration calendar item. Explain that only this role can assign roles and edit college calendar entries. Do not change the last administrator or present seeded counts as institutional totals.
-5. **4:00–5:00 Assistant and reliability:** return to student, open AI, ask about an examination notice. With configured provider, inspect source chips; without it, point out Basic mode and retry. Ask “What is the capital of Mars?” to show a grounded no-answer. Show tests for two students competing for the last seat. Stop the API and reload to show Demo/offline mode; restart API and click the badge to reconnect and sign in.
+The launcher builds the frontend with VITE_API_URL=/api and VITE_DEMO_MODE=false. Express serves both the frontend and API. It uses DATABASE_PATH=server/data/faculty-demo.sqlite and SEED_DEMO=true. Keep JWT_SECRET in the ignored .env. Image recognition also requires AI_PROVIDER, AI_MODEL and AI_API_KEY on the server. For hosted use, run the same build and npm run server behind HTTPS with a persistent SQLite volume, SEED_DEMO=false and provisioned accounts.
 
-End by naming limitations: hybrid Android app, sample data, no email recovery/SSO, sample timetable, no live attendance/RFID, no remote push, device/provider tests still required. Candidate Tejus Jaiswal's enrollment number is U2446067; the seeded student Aarav Sharma uses a distinct sample roll number (IPS2023-BCA-017) and is not a real person's record.
+Use the synthetic password CampusOne-Demo-2026! for the following accounts.
+
+1. Sign in on the phone as aarav.sharma@ips.allduniv.ac.in and open Notices.
+2. On the laptop sign in as hod.ccet@allduniv.ac.in. Show Department students, then publish a CCET department notice. Keep Notices open on the phone for one 15-second refresh cycle.
+3. On the laptop sign in as pradeep.kumar@ips.allduniv.ac.in. Send a room-change message to the assigned BCA semester 5 class. Open the student's home or timetable to see the alert.
+4. Sign back in as HOD. Open Timetable import, choose BCA, semester 5 and leave section blank for the seeded class. Upload a timetable image or paste the sample below, correct the text, analyse the proposed changes and approve. Reopen the student's timetable. Approval replaces that class timetable and updates faculty assignments in the demo database.
+
+    Mon | 09:30-10:30 | BCA-503 | Computer Networks | Dr. Pradeep Kumar | Room B-205
+
+If the phone cannot reach the laptop, use separate browser profiles on the laptop. If the external recognition service is unavailable, the sample text works locally with the running API.

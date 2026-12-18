@@ -59,37 +59,9 @@ describe("server authentication and permissions", () => {
         expect(n.departmentCode).toBe(user.departmentCode);
     }
   });
-  it("keeps faculty signup pending and forbids self-created administrators", async () => {
-    for (const role of ["DEPARTMENT_ADMIN", "COLLEGE_ADMIN"])
+  it("blocks all self-registration roles", async () => {
+    for (const role of ["STUDENT", "FACULTY", "DEPARTMENT_ADMIN", "COLLEGE_ADMIN"])
       await request(app).post("/api/auth/register").send({ role }).expect(403);
-    const data = {
-      name: "Test Faculty",
-      email: "faculty-test@example.org",
-      password,
-      studentOrEmpId: "FAC-TEST",
-      role: "FACULTY",
-      departmentCode: "CCET",
-    };
-    const r = await request(app)
-      .post("/api/auth/register")
-      .send(data)
-      .expect(201);
-    expect(r.body.pending).toBe(true);
-    expect(r.body.token).toBeUndefined();
-    await request(app)
-      .post("/api/auth/login")
-      .send({ email: data.email, password })
-      .expect(403);
-    const u = f.store.findUser(data.email)!;
-    await request(app)
-      .post(`/api/users/${u.id}/approval`)
-      .auth(f.token(f.hod), { type: "bearer" })
-      .send({ approve: true })
-      .expect(200);
-    await request(app)
-      .post("/api/auth/login")
-      .send({ email: data.email, password })
-      .expect(200);
   });
   it("rejects tampered, expired and missing tokens", async () => {
     await request(app).get("/api/bootstrap").expect(401);
@@ -304,5 +276,56 @@ describe("server authentication and permissions", () => {
       .auth(f.token(f.student), { type: "bearer" })
       .send({ itemType: "NOTICE", itemId: n.id })
       .expect(403);
+  });
+});
+it("isolates urgent messages between two sections of the same course and semester",async()=>{
+  const assignment={...f.faculty.assignedClasses![0],section:"A"};
+  f.store.put("users",{...f.faculty,assignedClasses:[assignment]});
+  const body={course:assignment.course,semester:assignment.semester,section:"A",subjectCode:assignment.subjectCode,subjectName:assignment.subjectName,title:"Urgent relocation",message:"Use room 201.",noticeType:"ROOM_CHANGED"};
+  const send=(section:string)=>request(app).post("/api/class_notices").auth(f.token(f.faculty),{type:"bearer"}).send({...body,section});
+  await send("B").expect(403);
+  const posted=await send("A").expect(201);
+  for(const section of ["A","B"]){
+    f.store.put("users",{...f.student,section});
+    const feed=await request(app).get("/api/bootstrap").auth(f.token(f.student),{type:"bearer"}).expect(200);
+    expect(feed.body.class_notices.some((row:{id:string})=>row.id===posted.body.id)).toBe(section==="A");
+  }
+});
+
+describe("connected teaching groups", () => {
+  it("returns only assigned, active students and minimal fields", async () => {
+    const group = f.faculty.assignedClasses![0];
+    for (const [id, overrides] of Object.entries({
+      foreign: {departmentCode:"CFT"}, section: {section:"B"},
+      semester: {semester:group.semester+1}, inactive: {}, otherCourse: {course:"Other"}
+    })) {
+      f.store.put("users",{...f.student,id,email:id+"@example.test",...overrides});
+      f.store.db.prepare("INSERT INTO accounts VALUES(?,?,?)").run(id,"x",id==="inactive"?"PENDING":"ACTIVE");
+    }
+    const feed = await request(app).get("/api/bootstrap").auth(f.token(f.faculty),{type:"bearer"}).expect(200);
+    expect(feed.body.users).toEqual([]);
+    expect(feed.body.teachingGroups[0].roster).toEqual([{
+      id:f.student.id, email:f.student.email, name:f.student.name, studentOrEmpId:f.student.studentOrEmpId
+    }]);
+    const student = await request(app).get("/api/bootstrap").auth(f.token(f.student),{type:"bearer"}).expect(200);
+    expect(student.body.teachingGroups).toBeUndefined();
+  });
+  it("matches the department catalogue course code for full-name profiles", async () => {
+    const r = await request(app).get("/api/exams").auth(f.token(f.other),{type:"bearer"}).expect(200);
+    expect(r.body.items.some((e:{subjectCode:string})=>e.subjectCode==="CFT-401")).toBe(true);
+  });
+  it("keeps individual read receipts separate for a shared notice", async () => {
+    f.store.put("notifications",{id:"all-qa",userId:"ALL",title:"QA",message:"Shared",type:"NOTICE"});
+    await request(app).post("/api/notifications/read").auth(f.token(f.student),{type:"bearer"}).send({id:"all-qa"}).expect(200);
+    for (const user of [f.student,f.other]) {
+      const r = await request(app).get("/api/notifications").auth(f.token(user),{type:"bearer"}).expect(200);
+      expect(r.body.items.find((n:{id:string})=>n.id==="all-qa").isRead).toBe(user.id===f.student.id);
+    }
+  });
+  it("rejects impossible calendar dates and reversed intervals", async () => {
+    for (const dates of [{startDate:"2026-02-30"},{startDate:"2026-12-10",endDate:"2026-12-01"}]) {
+      await request(app).post("/api/calendar").auth(f.token(f.admin),{type:"bearer"})
+        .send({...dates,title:"Test",description:"QA",category:"Holiday",scope:"COLLEGE"}).expect(400);
+    }
   });
 });

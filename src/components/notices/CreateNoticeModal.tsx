@@ -1,5 +1,5 @@
 import { NoticeDraft } from "../ai/NoticeDraft";
-import { AlertCircle, Paperclip, PlusCircle, X } from "lucide-react";
+import { AlertCircle, PlusCircle, X } from "lucide-react";
 import React, { useState } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
@@ -7,9 +7,12 @@ import { ContentScope, NoticeCategory } from "../../types";
 
 export const CreateNoticeModal: React.FC = () => {
   const { currentUser, role } = useAuth();
-  const { isCreateNoticeOpen, setIsCreateNoticeOpen, handleCreateNotice } =
+  const { departments, isCreateNoticeOpen, setIsCreateNoticeOpen, handleCreateNotice } =
     useApp();
 
+  const [saving, setSaving] = useState(false);
+  const [department, setDepartment] = useState("");
+  const target = role === "COLLEGE_ADMIN" ? departments.find(d => d.code === department) ?? departments[0] : undefined;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<NoticeCategory>("General");
@@ -18,7 +21,7 @@ export const CreateNoticeModal: React.FC = () => {
   );
   const [isUrgent, setIsUrgent] = useState(false);
   const [deadline, setDeadline] = useState("");
-  const attachmentName = "Official_Circular.pdf";
+
 
   if (!isCreateNoticeOpen) return null;
 
@@ -26,23 +29,29 @@ export const CreateNoticeModal: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim()) return;
+    if (saving || !title.trim() || !description.trim()) return;
 
+    setSaving(true);
     const saved = await handleCreateNotice({
       title,
       description,
       category,
       scope,
+      departmentId: target?.id,
+      departmentCode: target?.code,
       isUrgent,
       deadline: deadline || undefined,
-      attachmentName,
+
     });
 
+    setSaving(false);
     if (!saved) return;
+    setScope(role === "COLLEGE_ADMIN" ? "COLLEGE" : "DEPARTMENT");
     setIsCreateNoticeOpen(false);
     setTitle("");
     setDescription("");
     setDeadline("");
+    setIsUrgent(false);
   };
 
   return (
@@ -96,7 +105,7 @@ export const CreateNoticeModal: React.FC = () => {
             <input
               type="text"
               required
-              value={title}
+              aria-label="Notice title" maxLength={500} value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Sessional Examination Timetable / Workshop Proposal..."
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium focus:ring-2 focus:ring-blue-900 focus:bg-white"
@@ -130,13 +139,13 @@ export const CreateNoticeModal: React.FC = () => {
                 Scope
               </label>
               <select
-                value={scope}
+                aria-label="Audience" value={scope}
                 disabled={role === "FACULTY"}
                 onChange={(e) => setScope(e.target.value as ContentScope)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-semibold cursor-pointer disabled:bg-slate-100"
               >
                 <option value="DEPARTMENT">
-                  Department Only ({currentUser?.departmentCode})
+                  {role === "COLLEGE_ADMIN" ? "One department" : currentUser?.departmentCode}
                 </option>
                 {role === "COLLEGE_ADMIN" && (
                   <option value="COLLEGE">Entire College (All Students)</option>
@@ -144,6 +153,13 @@ export const CreateNoticeModal: React.FC = () => {
               </select>
             </div>
           </div>
+          {role === "COLLEGE_ADMIN" && scope === "DEPARTMENT" && <label className="block font-semibold">
+            Target department
+            <select className="w-full border p-3 rounded-xl mt-1" value={target?.code ?? ""}
+              onChange={e => setDepartment(e.target.value)} required>
+              {departments.map(d => <option key={d.id} value={d.code}>{d.code} · {d.name}</option>)}
+            </select>
+          </label>}
 
           <div>
             <label className="font-bold text-slate-700 block mb-1">
@@ -152,7 +168,7 @@ export const CreateNoticeModal: React.FC = () => {
             <textarea
               required
               rows={4}
-              value={description}
+              aria-label="Notice description" maxLength={20000} value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Full text of the circular, guidelines, eligibility, and instructions..."
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium focus:ring-2 focus:ring-blue-900 focus:bg-white leading-relaxed"
@@ -172,15 +188,7 @@ export const CreateNoticeModal: React.FC = () => {
               />
             </div>
 
-            <div>
-              <label className="font-bold text-slate-700 block mb-1">
-                Attachment (PDF)
-              </label>
-              <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-600">
-                <Paperclip className="w-4 h-4 text-slate-400" />
-                <span className="truncate text-[11px]">{attachmentName}</span>
-              </div>
-            </div>
+
           </div>
 
           <div className="flex items-center gap-2 pt-1">
@@ -209,7 +217,7 @@ export const CreateNoticeModal: React.FC = () => {
               Cancel
             </button>
             <button
-              type="submit"
+              type="submit" disabled={saving || (role === "COLLEGE_ADMIN" && scope === "DEPARTMENT" && !target)}
               className="px-5 py-2 text-xs font-bold text-white bg-blue-900 hover:bg-blue-800 rounded-xl shadow-xs cursor-pointer"
             >
               {isFaculty ? "Submit for HOD Approval" : "Publish Notice Live"}

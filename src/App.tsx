@@ -98,20 +98,41 @@ const CollegeAdminDashboard = lazy(() =>
 import { CampusAIAssistantModal } from "./components/ai/CampusAIAssistantModal";
 import { ForgotPasswordView } from "./components/auth/ForgotPasswordView";
 import { LoginView } from "./components/auth/LoginView";
-import { RegisterView } from "./components/auth/RegisterView";
 import { RoleSwitcherDrawer } from "./components/auth/RoleSwitcherDrawer";
 import { CreateEventModal } from "./components/events/CreateEventModal";
 import { CreateNoticeModal } from "./components/notices/CreateNoticeModal";
 import { NotificationCenterModal } from "./components/notifications/NotificationCenterModal";
 
+import { NoticeDetailModal } from "./components/notices/NoticeDetailModal";
+import { EventDetailModal } from "./components/events/EventDetailModal";
+import { EventRegisterModal } from "./components/events/EventRegisterModal";
+
+function ContentDialogs() {
+  const { selectedNotice, setSelectedNotice, selectedEvent, setSelectedEvent, events } = useApp();
+  const [registrationId, setRegistrationId] = React.useState<string>();
+  const event = events.find(e => e.id === registrationId);
+  return <>
+    <NoticeDetailModal notice={selectedNotice} onClose={() => setSelectedNotice(null)} />
+    <EventDetailModal event={selectedEvent} onClose={() => setSelectedEvent(null)}
+      onOpenRegister={() => setRegistrationId(selectedEvent?.id)} />
+    {event && <EventRegisterModal key={event.id} event={event} onClose={() => setRegistrationId(undefined)} />}
+  </>;
+}
+
 const AppContent: React.FC = () => {
-  const { currentTab, deviceMode, setDeviceMode } = useApp();
+  const { currentTab, deviceMode, setDeviceMode, feedState, refreshAllData } = useApp();
   const { isAuthenticated, role, currentUser, ready, mode } = useAuth();
+
+  const connection = isAuthenticated && feedState === "error" && (
+    <div role="alert" className="p-3 mb-3 rounded-xl bg-amber-50 text-sm text-amber-950">
+      Campus data could not be updated. Displayed information may be out of date.
+      <button className="p-3 font-bold underline" onClick={() => void refreshAllData()}>Retry</button>
+    </div>
+  );
 
   const renderActiveView = () => {
     if (!ready) return <div role="status">Connecting to campus…</div>;
     if (!isAuthenticated) {
-      if (currentTab === "register") return <RegisterView />;
       if (currentTab === "forgot-password") return <ForgotPasswordView />;
       return <LoginView />;
     }
@@ -132,9 +153,9 @@ const AppContent: React.FC = () => {
       case "students":
         return <FacultyStudentRosterView />;
       case "approvals":
-        return <DeptAdminDashboard />;
+        return <DeptAdminDashboard key="approvals" />;
       case "users":
-        return <CollegeAdminDashboard />;
+        return <CollegeAdminDashboard key="users" initialTab="USERS" />;
       case "notices":
         return <NoticeList />;
       case "events":
@@ -166,8 +187,6 @@ const AppContent: React.FC = () => {
       case "auth":
       case "login":
         return <LoginView />;
-      case "register":
-        return <RegisterView />;
       case "forgot-password":
         return <ForgotPasswordView />;
       default:
@@ -207,7 +226,8 @@ const AppContent: React.FC = () => {
           <div className="co-phone-frame flex-1 bg-slate-50 rounded-[44px] overflow-hidden flex flex-col relative border border-slate-800">
             <Header />
             <main className="flex-1 overflow-y-auto p-4 pb-20">
-              <Suspense
+              {connection}
+          <Suspense
                 fallback={
                   <div className="co-empty" role="status">
                     Opening your campus…
@@ -228,7 +248,8 @@ const AppContent: React.FC = () => {
 
         {/* Global Modals */}
         {demoEnabled && mode === "demo" && <RoleSwitcherDrawer />}
-        <NotificationCenterModal />
+        {isAuthenticated && <ContentDialogs />}
+      <NotificationCenterModal />
         <CampusAIAssistantModal key={currentUser?.id} />
         <CreateNoticeModal />
         <CreateEventModal />
@@ -248,6 +269,7 @@ const AppContent: React.FC = () => {
 
         {/* Main Content Pane */}
         <main className="campus-main flex-1 min-w-0 w-full">
+          {connection}
           <Suspense
             fallback={
               <div className="co-empty" role="status">
@@ -267,6 +289,7 @@ const AppContent: React.FC = () => {
 
       {/* Global Interactive Modals */}
       {demoEnabled && mode === "demo" && <RoleSwitcherDrawer />}
+      {isAuthenticated && <ContentDialogs />}
       <NotificationCenterModal />
       <CampusAIAssistantModal key={currentUser?.id} />
       <CreateNoticeModal />
@@ -277,7 +300,8 @@ const AppContent: React.FC = () => {
 };
 
 function AuthenticatedApp() {
-  const { currentUser, mode } = useAuth();
+  const { currentUser, mode, ready } = useAuth();
+  if (!ready) return <div role="status">Opening CampusOne…</div>;
   return (
     <AppProvider key={`${mode}:${currentUser?.id || "guest"}`}>
       <AppContent />

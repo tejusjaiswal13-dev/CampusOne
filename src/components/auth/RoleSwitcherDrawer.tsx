@@ -30,10 +30,10 @@ export const RoleSwitcherDrawer: React.FC = () => {
       name: "Aarav Sharma",
       deptCode: "CCET",
       deptName: "Computer Applications",
-      designationOrCourse: "BCA • Semester IV (Roll: IPS2023-BCA-017)",
+      designationOrCourse: "BCA • Semester V (Roll: IPS2023-BCA-017)",
       badgeNote: "Personalized: CCET + College",
       description:
-        "Sees CCET department notices, BCA exam schedules, registered AI workshop ticket, and college announcements.",
+        "Sees CCET department notices, BCA exam schedules, the approved timetable and college announcements.",
     },
     {
       role: "STUDENT",
@@ -199,7 +199,7 @@ export const RoleSwitcherDrawer: React.FC = () => {
             }}
             className="text-xs font-semibold text-blue-900 hover:underline"
           >
-            Custom Login / Sign Up Screen →
+            Return to sign in →
           </button>
           <button
             onClick={() => setIsRoleSwitcherOpen(false)}

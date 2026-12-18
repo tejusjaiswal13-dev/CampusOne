@@ -1,3 +1,4 @@
+import { courseMatches } from "../../src/services/academics";
 import express, {
   type Request,
   type Response,
@@ -60,6 +61,7 @@ export function createApp(store: Store, options: ServerOptions) {
       ],
     }),
   );
+  app.use("/api/ai/timetable-image", express.json({limit:"3mb"}));
   app.use(express.json({ limit: "64kb" }));
   const fail = (status: number, message: string): never => {
     throw new HttpError(status, message);
@@ -141,42 +143,9 @@ export function createApp(store: Store, options: ServerOptions) {
       fail(403, "Account awaiting approval or rejected");
     res.json({ user, token: issue(user) });
   });
-  app.post("/api/auth/register", loginLimit, async (req, res) => {
-    if (["DEPARTMENT_ADMIN", "COLLEGE_ADMIN"].includes(req.body?.role))
-      fail(403, "Privileged roles cannot be self-created");
-    const body = schema.registerSchema.parse(req.body);
-    if (store.findUser(body.email)) fail(409, "Email already registered");
-    const dept = store
-      .all<Department>("departments")
-      .find((d) => d.code === body.departmentCode);
-    if (!dept) throw new HttpError(400, "Unknown department");
-    const { password, ...profile } = body;
-    const user: User = {
-      ...profile,
-      id: randomUUID(),
-      departmentId: dept.id,
-      departmentName: dept.name,
-      createdAt: new Date().toISOString(),
-      avatar: "/avatar-placeholder.svg",
-    };
-    const hash = await bcrypt.hash(password, 12);
-    const pending = user.role === "FACULTY";
-    store.db.transaction(() => {
-      if (store.findUser(body.email)) fail(409, "Email already registered");
-      store.put("users", user);
-      store.db
-        .prepare("INSERT INTO accounts VALUES(?,?,?)")
-        .run(user.id, hash, pending ? "PENDING" : "ACTIVE");
-    })();
-    res.status(201).json(
-      pending
-        ? {
-            pending: true,
-            message: "Faculty account requires department approval.",
-          }
-        : { user, token: issue(user) },
-    );
-  });
+  app.post("/api/auth/register", loginLimit, (_req, res) =>
+    res.status(403).json({ error: "Account creation is managed by campus administrators." }),
+  );
   app.use("/api", auth);
   app.get("/api/auth/me", (_req, res: AuthedResponse) =>
     res.json(res.locals.user),
@@ -195,21 +164,14 @@ export function createApp(store: Store, options: ServerOptions) {
   function visible(table: Table, user: User): unknown[] {
     switch (table) {
       case "users":
-        return user.role === "COLLEGE_ADMIN"
-          ? store.all<User>("users").map((u) => ({
-              ...u,
-              accountStatus: store.account(u.id)?.account_status,
-            }))
-          : user.role === "DEPARTMENT_ADMIN"
-            ? store
-                .all<User>("users")
-                .filter(
-                  (u) =>
-                    u.departmentCode === user.departmentCode &&
-                    store.account(u.id)?.account_status === "PENDING",
-                )
-                .map((u) => ({ ...u, accountStatus: "PENDING" }))
-            : [];
+        if (!["COLLEGE_ADMIN", "DEPARTMENT_ADMIN"].includes(user.role)) return [];
+        return store.db.prepare(`SELECT u.data, a.account_status AS status FROM users u JOIN accounts a ON a.user_id=u.id
+          WHERE ?='COLLEGE_ADMIN' OR (json_extract(u.data,'$.departmentCode')=? AND
+          (json_extract(u.data,'$.role')='STUDENT' OR a.account_status='PENDING')) ORDER BY u.id`)
+          .all(user.role, user.departmentCode).map(row => {
+            const record = row as {data:string; status:string};
+            return {...JSON.parse(record.data), accountStatus:record.status};
+          });
       case "notices":
         return store
           .all<Notice>(table)
@@ -227,10 +189,12 @@ export function createApp(store: Store, options: ServerOptions) {
                   ? e.registeredUserIds
                   : [],
           }));
-      case "exams":
+      case "exams": {
+        const department = store.departmentFor(user);
         return store
           .all<ExamScheduleItem>(table)
-          .filter((e) => access.canReadExam(user, e));
+          .filter((e) => access.canReadExam(user, e, department));
+      }
       case "career":
         return store
           .all<CareerOpportunity>(table)
@@ -239,26 +203,24 @@ export function createApp(store: Store, options: ServerOptions) {
         return store
           .all<AcademicCalendarItem>(table)
           .filter((c) => access.canReadCalendar(user, c));
-      case "class_notices":
+      case "class_notices": {
+        const department = store.departmentFor(user);
         return store
           .all<DirectClassNotice>(table)
-          .filter((c) => access.canReadClass(user, c))
+          .filter((c) => access.canReadClass(user, c, department))
           .map((c) => ({
             ...c,
             readByUserIds: c.readByUserIds.filter((id) => id === user.id),
           }));
-      case "notifications":
-        return store
-          .all<InAppNotification>(table)
-          .filter((n) => access.canReadNotification(user, n))
-          .map((n) => ({
-            ...n,
-            isRead: !!store.db
-              .prepare(
-                "SELECT 1 FROM notification_reads WHERE user_id=? AND notification_id=?",
-              )
-              .get(user.id, n.id),
-          }));
+      }
+      case "notifications": {
+        const receipts = store.db.prepare("SELECT notification_id FROM notification_reads WHERE user_id=?")
+          .all(user.id) as {notification_id: string}[];
+        const read = new Set(receipts.map(row => row.notification_id));
+        return store.all<InAppNotification>(table)
+          .filter(n => access.canReadNotification(user, n))
+          .map(n => ({ ...n, isRead: read.has(n.id) }));
+      }
       case "bookmarks":
         return store
           .all<BookmarkItem>(table)
@@ -286,8 +248,8 @@ export function createApp(store: Store, options: ServerOptions) {
   }
   app.get("/api/bootstrap", (req, res: AuthedResponse) => {
     schema.emptySchema.parse(req.query);
-    res.json(
-      Object.fromEntries(
+    const user = res.locals.user;
+    const feed = Object.fromEntries(
         [
           "departments",
           "users",
@@ -303,8 +265,22 @@ export function createApp(store: Store, options: ServerOptions) {
           "bookmarks",
           "class_notices",
         ].map((t) => [t, visible(t as Table, res.locals.user)]),
-      ),
-    );
+      );
+    if (user.role === "FACULTY") {
+      const department = store.departmentFor(user);
+      const rows = store.db.prepare(`SELECT u.data FROM users u JOIN accounts a ON a.user_id=u.id
+        WHERE a.account_status='ACTIVE' AND json_extract(u.data,'$.role')='STUDENT'
+          AND json_extract(u.data,'$.departmentCode')=? ORDER BY u.id`)
+        .all(user.departmentCode) as {data:string}[];
+      const students: User[] = rows.map(row => JSON.parse(row.data));
+      feed.teachingGroups = (user.assignedClasses ?? []).map(group => {
+        const roster = students.filter(s => s.semester === group.semester &&
+          s.section === group.section && courseMatches(s, group.course, department))
+          .map(({id,name,email,studentOrEmpId}) => ({id,name,email,studentOrEmpId}));
+        return {...group, studentCount: roster.length, roster};
+      });
+    }
+    res.json(feed);
   });
   for (const table of [
     "users",
@@ -633,27 +609,33 @@ export function createApp(store: Store, options: ServerOptions) {
     const user = res.locals.user;
     roles(user, ["FACULTY"]);
     const body = schema.classSchema.parse(req.body);
-    if (
-      !user.assignedClasses?.some(
+    const assignment = user.assignedClasses?.find(
         (c) =>
           c.course === body.course &&
           c.semester === body.semester &&
-          c.subjectCode === body.subjectCode,
-      )
-    )
-      fail(403, "Class is not assigned to this faculty member");
-    res.status(201).json(
-      store.put("class_notices", {
+          c.subjectCode === body.subjectCode && c.section === body.section,
+      );
+    if (!assignment) return fail(403, "Class is not assigned to this faculty member");
+    const department = store.departmentFor(user);
+    const posted = store.db.transaction(() => {
+      const notice = store.put<DirectClassNotice>("class_notices", {
         ...body,
         id: randomUUID(),
+        subjectName: assignment.subjectName,
         facultyId: user.id,
         facultyName: user.name,
         facultyDesignation: user.designation || "Faculty",
         departmentCode: user.departmentCode,
         createdAt: new Date().toISOString(),
         readByUserIds: [],
-      }),
-    );
+      });
+      for (const recipient of store.all<User>("users")) {
+        if (recipient.role === "STUDENT" && access.canReadClass(recipient, notice, department))
+          store.put("notifications",{id: randomUUID(), userId:recipient.id, title:notice.title, message:notice.message, type:"NOTICE", isRead:false, createdAt:notice.createdAt, linkTarget:{tab:"timetable"}});
+      }
+      return notice;
+    })();
+    res.status(201).json(posted);
   });
   app.post("/api/class_notices/:id/read", (req, res: AuthedResponse) => {
     roles(res.locals.user, ["STUDENT"]);
@@ -662,7 +644,7 @@ export function createApp(store: Store, options: ServerOptions) {
     const item =
       store.get<DirectClassNotice>("class_notices", id) ||
       fail(404, "Not found");
-    if (!access.canReadClass(res.locals.user, item))
+    if (!access.canReadClass(res.locals.user, item, store.departmentFor(res.locals.user)))
       fail(403, "Not authorised");
     store.put("class_notices", {
       ...item,
@@ -765,6 +747,8 @@ export function createApp(store: Store, options: ServerOptions) {
           });
         if (error instanceof HttpError)
           return res.status(error.status).json({ error: error.message });
+        if (error && typeof error === "object" && "type" in error && error.type === "entity.too.large")
+          return res.status(413).json({ error: "Request too large. Choose a smaller file or shorten the text." });
         if (error instanceof SyntaxError)
           return res.status(400).json({ error: "Invalid JSON" });
         console.error(

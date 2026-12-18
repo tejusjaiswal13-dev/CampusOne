@@ -10,10 +10,7 @@ export const roleSchema = z.enum([
   "DEPARTMENT_ADMIN",
   "COLLEGE_ADMIN",
 ]);
-const date = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((s) => !Number.isNaN(Date.parse(s)), "Invalid date");
+const date = z.iso.date();
 const scope = z.enum(["COLLEGE", "DEPARTMENT"]);
 export const loginSchema = z
   .object({
@@ -44,7 +41,6 @@ export const profileSchema = z
   .object({
     name: text.optional(),
     phone: optional,
-    semester: z.number().int().min(1).max(12).optional(),
   })
   .strict();
 export const noticeSchema = z
@@ -164,9 +160,11 @@ export const calendarSchema = z
     scope,
     departmentCode: deptSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine(c => !c.endDate || c.endDate >= c.startDate, "End date precedes start date");
 export const classSchema = z
   .object({
+    section: z.string().trim().min(1).max(20).optional(),
     course: text,
     semester: z.number().int().min(1).max(12),
     subjectCode: text,
@@ -210,4 +208,16 @@ export const departmentUpdateSchema = z
     contactEmail: z.email().optional(),
     contactPhone: text.optional(),
   })
+  .strict();
+export const timetableImportSchema = z
+  .object({
+    section: z.string().trim().regex(/^[A-Z0-9]{1,10}$/).optional(),
+    departmentCode: deptSchema.optional(),
+    course: text,
+    semester: z.number().int().min(1).max(12),
+    rawText: z.string().min(1).max(8000),
+  })
+  .strict();
+export const timetableDecisionSchema = z
+  .object({ decision: z.enum(["APPROVE", "REJECT"]) })
   .strict();

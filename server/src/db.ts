@@ -1,7 +1,8 @@
 import Database from "better-sqlite3";
 import bcrypt from "bcrypt";
 import * as seed from "../../src/data/seedData";
-import type { User } from "../../src/types";
+import { DEPARTMENT_TIMETABLES } from "../../src/data/timetableData";
+import type { Department, Timetable, User } from "../../src/types";
 export const tables = [
   "departments",
   "users",
@@ -16,8 +17,44 @@ export const tables = [
   "notifications",
   "bookmarks",
   "class_notices",
+  "timetables",
+  "timetable_imports",
 ] as const;
 export type Table = (typeof tables)[number];
+export function seedTimetables(): Timetable[] {
+  return Object.entries(DEPARTMENT_TIMETABLES).map(([departmentCode, week]) => {
+    const student = seed.SEED_USERS.find(
+      (u) => u.role === "STUDENT" && u.departmentCode === departmentCode,
+    );
+    const dept = seed.SEED_DEPARTMENTS.find((d) => d.code === departmentCode);
+    const code = student?.course?.match(/\(([^)]+)\)/)?.[1];
+    const course =
+      code ?? student?.course ?? dept?.courses[0]?.code ?? "General";
+    const semester = student?.semester ?? 1;
+    return {
+      id: `${departmentCode}-${course}-${semester}`,
+      departmentCode,
+      course,
+      semester,
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      slots: week.flatMap((d) =>
+        d.classes.map((c) => ({
+          id: c.id,
+          day: c.day,
+          startTime: c.startTime,
+          endTime: c.endTime,
+          subjectCode: c.subjectCode,
+          subjectName: c.subjectName,
+          facultyName: c.facultyName,
+          room: c.room,
+          building: c.building,
+          type: c.type,
+        })),
+      ),
+    };
+  });
+}
 export interface Account {
   password_hash: string;
   account_status: "ACTIVE" | "PENDING" | "REJECTED";
@@ -67,7 +104,12 @@ export function openDatabase(filename = ":memory:") {
       )
       .get(id) as Account | undefined;
   const seedDatabase = (password: string) => {
-    if (all("users").length) return;
+    if (all("users").length) {
+      // Databases created before timetables existed still need the sample rows.
+      if (!all("timetables").length)
+        for (const t of seedTimetables()) put("timetables", t);
+      return;
+    }
     const hashed = bcrypt.hashSync(password, 12);
     db.transaction(() => {
       const entries = {
@@ -82,6 +124,7 @@ export function openDatabase(filename = ":memory:") {
         facilities: seed.SEED_FACILITIES,
         notifications: seed.SEED_NOTIFICATIONS,
         class_notices: seed.SEED_CLASS_NOTICES,
+        timetables: seedTimetables(),
       };
       for (const [table, rows] of Object.entries(entries))
         for (const row of rows) put(table as Table, row);
@@ -94,10 +137,12 @@ export function openDatabase(filename = ":memory:") {
       // Preserve supplied historical occupancy; new registrations use a transaction.
     })();
   };
-  const findUser = (email: string) =>
-    all<User>("users").find(
-      (u) => u.email.toLowerCase() === email.toLowerCase(),
-    );
-  return { db, all, get, put, remove, account, seedDatabase, findUser };
+  const departmentFor = (user: User) => get<Department>("departments", user.departmentId);
+  const findUser = (email: string): User | undefined => {
+    const row = db.prepare("SELECT data FROM users WHERE lower(json_extract(data,'$.email'))=lower(?)")
+      .get(email) as {data: string} | undefined;
+    return row ? JSON.parse(row.data) : undefined;
+  };
+  return { departmentFor, db, all, get, put, remove, account, seedDatabase, findUser };
 }
 export type Store = ReturnType<typeof openDatabase>;

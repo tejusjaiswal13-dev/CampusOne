@@ -6,7 +6,6 @@ import {
   Clock,
   Download,
   MapPin,
-  QrCode,
   X,
 } from "lucide-react";
 import React, { useState } from "react";
@@ -29,7 +28,8 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
     null,
   );
 
-  if (!event) return null;
+  const [saving, setSaving] = useState(false);
+  if (!event || currentUser?.role !== "STUDENT") return null;
 
   // Check if already registered
   const existingReg = currentUser
@@ -41,7 +41,10 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
   const currentRegistration = completedReg || existingReg;
 
   const handleConfirmRegistration = async () => {
+    if (saving) return;
+    setSaving(true);
     const res = await handleRegisterEvent(event);
+    setSaving(false);
     if (res.success && res.registration) {
       setCompletedReg(res.registration);
     }
@@ -117,7 +120,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 </div>
               </div>
 
-              {/* Digital Pass Card with simulated barcode/QR */}
+              {/* Registration details */}
               <div className="bg-gradient-to-b from-slate-900 to-blue-950 text-white rounded-3xl p-5 border border-amber-400/40 shadow-sm relative overflow-hidden">
                 {/* Gold watermarks */}
                 <div className="absolute top-0 right-0 w-32 h-32 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
@@ -169,20 +172,18 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                       <span className="text-[11px] text-slate-400 uppercase">
                         Ticket Code
                       </span>
-                      <p className="font-mono font-semibold text-white text-[11px] truncate">
+                      <p className="font-mono font-semibold text-white text-[11px] break-all">
                         {currentRegistration.ticketCode}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Simulated QR Code & Barcode */}
+                {/* Ticket export */}
                 <div className="mt-3 pt-3 border-t border-dashed border-white/20 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <QrCode className="w-10 h-10 text-white/90" />
-                    <div className="text-[11px] text-slate-300">
-                      <p className="font-bold">Fast Gate Verification</p>
-                      <p className="text-slate-400">Scan at entrance desk</p>
+                    <div className="text-xs text-slate-300">
+                      <p>Keep your ticket code for reference.</p>
                     </div>
                   </div>
                   <button
@@ -197,7 +198,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
 
               <div className="text-[11px] text-slate-500 text-center flex items-center justify-center gap-1">
                 <Calendar className="w-3 h-3 text-slate-400" />
-                <span>Event added to your student reminders</span>
+                <span>Registration saved to your account</span>
               </div>
             </div>
           ) : (
@@ -213,13 +214,13 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Student Name:</span>
                   <span className="font-bold text-slate-900">
-                    {currentUser?.name || "Aarav Sharma"}
+                    {currentUser.name}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Student / Roll ID:</span>
                   <span className="font-mono font-bold text-blue-900">
-                    {currentUser?.studentOrEmpId || "IPS2023-BCA-017"}
+                    {currentUser.studentOrEmpId}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
@@ -246,7 +247,7 @@ export const EventRegisterModal: React.FC<EventRegisterModalProps> = ({
               </div>
 
               <button
-                onClick={handleConfirmRegistration}
+                disabled={saving} onClick={handleConfirmRegistration}
                 className="w-full py-3 px-4 bg-blue-900 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Confirm & Generate Entry Pass</span>

@@ -15,7 +15,14 @@ import {
   Notice,
 } from "../types";
 
+export type TeachingGroup = import("../types").FacultyClassAssignment & {
+  roster: Pick<User, "id" | "name" | "studentOrEmpId" | "email">[];
+};
 interface AppContextType {
+  teachingGroups: TeachingGroup[];
+  selectedClassId: string;
+  setSelectedClassId: (id: string) => void;
+  feedState: "loading"|"ready"|"error";
   users: User[];
   manageUserRole: (id: string, role: User["role"]) => Promise<boolean>;
   approveAccount: (id: string, approve: boolean) => Promise<boolean>;
@@ -91,7 +98,7 @@ interface AppContextType {
   handleCreateEvent: (eventData: Partial<CampusEvent>) => Promise<boolean>;
   handleSendClassNotice: (
     noticeData: Omit<DirectClassNotice, "id" | "createdAt" | "readByUserIds">,
-  ) => void;
+  ) => Promise<boolean>;
   handleMarkClassNoticeRead: (id: string) => void;
   getStudentClassAlerts: () => DirectClassNotice[];
   getFacultySentClassNotices: () => DirectClassNotice[];

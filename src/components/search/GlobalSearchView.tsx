@@ -35,7 +35,7 @@ export const GlobalSearchView: React.FC = () => {
     ? notices.filter(
         (n) =>
           n.status === "APPROVED" &&
-          (n.title.toLowerCase().includes(q) ||
+          (n.category.toLowerCase().includes(q) || n.title.toLowerCase().includes(q) ||
             n.description.toLowerCase().includes(q) ||
             (n.departmentCode && n.departmentCode.toLowerCase().includes(q))),
       )
@@ -45,7 +45,7 @@ export const GlobalSearchView: React.FC = () => {
     ? events.filter(
         (e) =>
           e.status === "APPROVED" &&
-          (e.title.toLowerCase().includes(q) ||
+          (e.category.toLowerCase().includes(q) || e.title.toLowerCase().includes(q) ||
             e.description.toLowerCase().includes(q) ||
             e.venue.toLowerCase().includes(q) ||
             (e.speaker && e.speaker.toLowerCase().includes(q))),
@@ -83,7 +83,7 @@ export const GlobalSearchView: React.FC = () => {
   const matchingCareer = q
     ? career.filter(
         (c) =>
-          c.company.toLowerCase().includes(q) ||
+          c.type.toLowerCase().includes(q) || c.company.toLowerCase().includes(q) ||
           c.role.toLowerCase().includes(q) ||
           c.skills.some((s) => s.toLowerCase().includes(q)),
       )
@@ -168,7 +168,7 @@ export const GlobalSearchView: React.FC = () => {
           </h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             Everything across all 5 centers of IPS University of Allahabad is
-            indexed and searchable in real time.
+            available in your current feed.
           </p>
         </div>
       ) : totalResults === 0 ? (
@@ -295,7 +295,7 @@ export const GlobalSearchView: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     {matchingNotices.map((notice) => (
-                      <div
+                      <button type="button"
                         key={notice.id}
                         onClick={() => setSelectedNotice(notice)}
                         className="p-3 rounded-xl border border-slate-100 hover:border-slate-300 hover:bg-slate-50 transition-all cursor-pointer flex items-center justify-between"
@@ -312,7 +312,7 @@ export const GlobalSearchView: React.FC = () => {
                           </p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-slate-400 shrink-0 ml-2" />
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -330,7 +330,7 @@ export const GlobalSearchView: React.FC = () => {
                   </div>
                   <div className="space-y-2">
                     {matchingEvents.map((event) => (
-                      <div
+                      <button type="button"
                         key={event.id}
                         onClick={() => setSelectedEvent(event)}
                         className="p-3 rounded-xl border border-slate-100 hover:border-slate-300 hover:bg-slate-50 transition-all cursor-pointer flex items-center justify-between"
@@ -348,9 +348,9 @@ export const GlobalSearchView: React.FC = () => {
                           </p>
                         </div>
                         <span className="text-xs font-bold text-blue-900 shrink-0 ml-2">
-                          Register →
+                          Details →
                         </span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>

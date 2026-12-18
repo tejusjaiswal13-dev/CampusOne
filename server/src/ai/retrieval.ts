@@ -90,6 +90,7 @@ export function retrieve(
   question: string,
   now = new Date(),
 ): ContextRecord[] {
+  const department = store.departmentFor(user);
   const records: ContextRecord[] = [];
   const today = now.toISOString().slice(0, 10);
   for (const n of store
@@ -113,7 +114,7 @@ export function retrieve(
   for (const e of store
     .all<ExamScheduleItem>("exams")
     .filter(
-      (e) => e.departmentCode === user.departmentCode && canReadExam(user, e),
+      (e) => e.departmentCode === user.departmentCode && canReadExam(user, e, department),
     ))
     records.push({
       type: "exam",

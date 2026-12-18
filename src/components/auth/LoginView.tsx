@@ -149,12 +149,6 @@ export const LoginView = () => {
             Continue <ArrowRight size={17} />
           </button>
         </form>
-        <button
-          className="co-text-button"
-          onClick={() => setCurrentTab("register")}
-        >
-          Create an account <ArrowRight size={15} />
-        </button>
         <p className="co-login-disclosure">
           {mode === "demo"
             ? "Offline sample accounts are stored on this device."

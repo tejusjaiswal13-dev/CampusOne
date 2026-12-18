@@ -1,7 +1,7 @@
 import confetti from "canvas-confetti";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useCampusNavigation } from "../hooks/useCampusNavigation";
-import { api, ApiError } from "../services/api";
+import { api } from "../services/api";
 import { StorageService } from "../services/storageService";
 import type { User } from "../types";
 import {
@@ -20,12 +20,17 @@ import {
 } from "../types";
 import { useAuth } from "./AuthState";
 
-import { AppContext } from "./AppState";
+import { courseMatches } from "../services/academics";
+import { AppContext, type TeachingGroup } from "./AppState";
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { currentUser, role, mode, enterDemo } = useAuth();
+  const { currentUser, role, mode } = useAuth();
+  const [feedState,setFeedState] = useState<"loading"|"ready"|"error">("loading");
+  const [groups, setGroups] = useState<TeachingGroup[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState("");
+  const latestLoad = useRef(0);
   const [users, setUsers] = useState<User[]>(
     mode === "demo" ? StorageService.getUsers : [],
   );
@@ -112,7 +117,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       return api<Department[]>("/departments")
         .then(setDepartments)
         .catch(() => {});
+    const request = ++latestLoad.current;
     return api<{
+      teachingGroups?: TeachingGroup[];
       departments: Department[];
       users: User[];
       notices: Notice[];
@@ -128,7 +135,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       class_notices: DirectClassNotice[];
     }>("/bootstrap")
       .then((data) => {
+        if (request !== latestLoad.current) return;
+        setGroups(data.teachingGroups ?? []);
         setDepartments(data.departments);
+        setSelectedNotice(old => old ? data.notices.find(n => n.id === old.id) ?? null : null);
+        setSelectedEvent(old => old ? data.events.find(e => e.id === old.id) ?? null : null);
+        setFeedState("ready");
         setUsers(data.users);
         setNotices(data.notices);
         setEvents(data.events);
@@ -143,13 +155,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         setClassNotices(data.class_notices);
       })
       .catch((error) => {
+        if (request !== latestLoad.current) return;
+        setFeedState("error");
         showToast(
           error instanceof Error ? error.message : "Unable to load campus data",
           "error",
         );
-        if (error instanceof ApiError && error.status === 0) enterDemo();
       });
-  }, [currentUser, enterDemo]);
+  }, [currentUser]);
   const refreshAllData = useCallback(async () => {
     if (mode === "online") {
       await loadOnline();
@@ -170,8 +183,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     setClassNotices(StorageService.getClassNotices());
   }, [mode, loadOnline]);
   useEffect(() => {
-    if (mode === "online") void loadOnline();
-  }, [mode, loadOnline]);
+    if (mode !== "online") return;
+    void loadOnline();
+    if (!currentUser) return;
+    const refresh = () => { if (!document.hidden) void loadOnline(); };
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("online", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [mode, loadOnline, currentUser]);
   async function mutate(path: string, method: string, body: unknown) {
     try {
       await api(path, method, body);
@@ -493,10 +513,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       isUrgent: !!noticeData.isUrgent,
       publishedAt: new Date().toISOString(),
       deadline: noticeData.deadline || undefined,
-      attachmentName: noticeData.attachmentName || "Official_Document.pdf",
-      attachmentSize: "450 KB",
-      attachmentUrl: "#",
-      viewsCount: 1,
+      viewsCount: 0,
     };
 
     if (mode === "online") {
@@ -556,7 +573,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       time: eventData.time || "10:00 AM - 01:00 PM",
       venue: eventData.venue || "IPS Seminar Hall",
       organizer: eventData.organizer || `${currentUser.departmentName} Society`,
-      speaker: eventData.speaker || "Distinguished Guest",
+      speaker: eventData.speaker,
       totalSeats: eventData.totalSeats || 60,
       availableSeats: eventData.totalSeats || 60,
       registrationDeadline:
@@ -633,7 +650,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         message,
         noticeType,
       } = newNotice;
-      await mutate("/class_notices", "POST", {
+      return mutate("/class_notices", "POST", {
+        section: newNotice.section,
         course,
         semester,
         subjectCode,
@@ -642,7 +660,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         message,
         noticeType,
       });
-      return;
     }
     StorageService.sendClassNotice(newNotice);
     refreshAllData();
@@ -650,6 +667,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       `Class Notice sent directly to ${noticeData.course} Sem ${noticeData.semester} students! 📢`,
       "success",
     );
+    return true;
   };
 
   const handleMarkClassNoticeRead = async (id: string) => {
@@ -664,17 +682,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const getStudentClassAlerts = useCallback(() => {
     if (!currentUser || role !== "STUDENT") return [];
-    const course = currentUser.course?.includes("BCA")
-      ? "BCA"
-      : currentUser.course || "BCA";
-    const semester = currentUser.semester || 5;
-    return classNotices.filter(
-      (cn) =>
-        cn.departmentCode === currentUser.departmentCode &&
-        cn.course === course &&
-        cn.semester === semester,
-    );
-  }, [currentUser, role, classNotices]);
+    if (mode === "online") return classNotices;
+    const department = departments.find(d => d.code === currentUser.departmentCode);
+    return classNotices.filter(cn =>
+      cn.departmentCode === currentUser.departmentCode &&
+      courseMatches(currentUser, cn.course, department) &&
+      cn.section === currentUser.section && cn.semester === currentUser.semester);
+  }, [currentUser, role, classNotices, departments, mode]);
 
   const getFacultySentClassNotices = useCallback(() => {
     if (!currentUser || role !== "FACULTY") return [];
@@ -701,7 +715,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const unreadNotificationsCount = notifications.filter(
-    (n) => !n.isRead && (n.userId === currentUser?.id || n.userId === "ALL"),
+    (n) => !n.isRead && (n.userId === currentUser?.id || (n.userId === "ALL" && (!n.targetDepartmentCode || n.targetDepartmentCode === currentUser?.departmentCode))),
   ).length;
 
   return (
@@ -711,7 +725,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         setCurrentTab,
         deviceMode,
         setDeviceMode,
+        feedState: mode === "demo" ? "ready" : feedState,
         users,
+        selectedClassId,
+        setSelectedClassId,
+        teachingGroups: mode === "online" ? groups : (currentUser?.assignedClasses ?? []).map(group => {
+          const roster = users.filter(u => u.role === "STUDENT" &&
+            u.departmentCode === currentUser?.departmentCode &&
+            courseMatches(u, group.course, departments.find(d => d.code === u.departmentCode)) &&
+            u.semester === group.semester && u.section === group.section);
+          return {...group, studentCount: roster.length, roster};
+        }),
         manageUserRole,
         approveAccount,
         saveCalendar,
@@ -774,3 +798,4 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     </AppContext.Provider>
   );
 };
+

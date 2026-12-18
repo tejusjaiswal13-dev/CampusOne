@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X, Send, ArrowUpRight, Compass } from "lucide-react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
@@ -12,6 +12,7 @@ interface Message {
   text: string;
   sender: "user" | "guide";
   result?: AIAnswer;
+  question?: string;
 }
 export const CampusAIAssistantModal = () => {
   const {
@@ -31,15 +32,15 @@ export const CampusAIAssistantModal = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [language, setLanguage] = useState<"auto" | "en" | "hi">("auto");
-  const [lastQuestion, setLastQuestion] = useState("");
+  const sequence = useRef(0);
   if (!isAIAssistantOpen) return null;
   async function send(text: string) {
     if (!text.trim() || busy) return;
     setBusy(true);
-    setLastQuestion(text);
+    const id = String(++sequence.current);
     setMessages((m) => [
       ...m,
-      { id: crypto.randomUUID(), text, sender: "user" },
+      { id: "question-" + id, text, sender: "user" },
     ]);
     setQuery("");
     try {
@@ -54,7 +55,8 @@ export const CampusAIAssistantModal = () => {
       setMessages((m) => [
         ...m,
         {
-          id: crypto.randomUUID(),
+          id: "answer-" + id,
+          question: text,
           text: result.answer,
           sender: "guide",
           result,
@@ -160,7 +162,7 @@ export const CampusAIAssistantModal = () => {
               {m.result?.error && (
                 <div role="alert">
                   <p>{m.result.error}</p>
-                  <button disabled={busy} onClick={() => send(lastQuestion)}>
+                  <button disabled={busy} onClick={() => m.question && send(m.question)}>
                     Retry AI
                   </button>
                 </div>

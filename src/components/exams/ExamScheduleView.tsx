@@ -11,30 +11,23 @@ import {
 } from "lucide-react";
 import React, { useState } from "react";
 import { useApp } from "../../context/AppState";
-import { useAuth } from "../../context/AuthState";
+
 
 export const ExamScheduleView: React.FC = () => {
   const { exams, notices, setSelectedNotice, showToast } = useApp();
-  const { currentUser } = useAuth();
+  const [course, setCourse] = useState("");
+  const [semester, setSemester] = useState("");
+  const courses = [...new Set(exams.map(e => e.course))].sort();
+  const selectedCourse = courses.includes(course) ? course : courses[0] ?? "";
+  const semesters = [...new Set(exams.filter(e => e.course === selectedCourse)
+    .map(e => String(e.semester)))].sort((a,b) => Number(a) - Number(b));
+  const selectedSemester = semesters.includes(semester) ? semester : semesters[0] ?? "";
+  const examNotices = notices.filter(n => n.category === "Examination" && n.status === "APPROVED");
+  const filteredExams = exams.filter(ex => ex.course === selectedCourse && String(ex.semester) === selectedSemester)
+    .sort((a,b) => a.date.localeCompare(b.date));
+  const instructions = [...new Set(filteredExams.flatMap(e => e.instructions))];
 
-  const [selectedCourse, setSelectedCourse] = useState<string>(
-    currentUser?.course?.includes("BCA")
-      ? "BCA"
-      : currentUser?.course?.includes("MCA")
-        ? "MCA"
-        : "BCA",
-  );
-  const [selectedSemester, setSelectedSemester] = useState<number>(
-    currentUser?.semester || 4,
-  );
-
-  const examNotices = notices.filter((n) => n.category === "Examination");
-
-  const filteredExams = exams.filter((ex) => {
-    return ex.course === selectedCourse && ex.semester === selectedSemester;
-  });
-
-  const handleDownloadHallTicket = () => {
+  const handleExportSchedule = () => {
     void exportText(
       "exam-schedule.csv",
       csv([
@@ -60,17 +53,16 @@ export const ExamScheduleView: React.FC = () => {
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-slate-300">
-              Odd Semester Sessional Assessment & End-Term Examination Schedule
-              (2026-27).
+              Published examination dates, shifts and rooms.
             </p>
           </div>
 
           <button
-            onClick={handleDownloadHallTicket}
+            disabled={!filteredExams.length} onClick={handleExportSchedule}
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold rounded-xl text-xs transition-all shadow-md active:scale-95 cursor-pointer shrink-0"
           >
             <Download className="w-4 h-4" />
-            <span>Download Digital Admit Slip</span>
+            <span>Export schedule (CSV)</span>
           </button>
         </div>
 
@@ -82,14 +74,11 @@ export const ExamScheduleView: React.FC = () => {
             </label>
             <select
               value={selectedCourse}
-              onChange={(e) => setSelectedCourse(e.target.value)}
+              aria-label="Exam course" disabled={!courses.length} onChange={e => { setCourse(e.target.value); setSemester(""); }}
               className="w-full py-2 px-3 bg-slate-800/90 border border-slate-700 rounded-xl text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
             >
-              <option value="BCA">
-                Bachelor of Computer Applications (BCA)
-              </option>
-              <option value="MCA">Master of Computer Applications (MCA)</option>
-              <option value="B.Sc FT">B.Sc Food Technology (CFT)</option>
+              {!courses.length && <option value="">No courses listed</option>}
+              {courses.map(name => <option key={name}>{name}</option>)}
             </select>
           </div>
 
@@ -99,12 +88,11 @@ export const ExamScheduleView: React.FC = () => {
             </label>
             <select
               value={selectedSemester}
-              onChange={(e) => setSelectedSemester(Number(e.target.value))}
+              aria-label="Exam semester" disabled={!semesters.length} onChange={e => setSemester(e.target.value)}
               className="w-full py-2 px-3 bg-slate-800/90 border border-slate-700 rounded-xl text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
             >
-              <option value={2}>Semester II</option>
-              <option value={4}>Semester IV</option>
-              <option value={6}>Semester VI</option>
+              {!semesters.length && <option value="">No semester listed</option>}
+              {semesters.map(n => <option key={n} value={n}>Semester {n}</option>)}
             </select>
           </div>
         </div>
@@ -136,10 +124,10 @@ export const ExamScheduleView: React.FC = () => {
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
             <h2 className="text-base font-bold text-slate-900">
-              {selectedCourse} - Semester {selectedSemester} Timetable
+              {selectedCourse ? selectedCourse + " · Semester " + selectedSemester : "Exam schedule"}
             </h2>
             <p className="text-xs text-slate-500">
-              Reporting time: 15 minutes before the exam commencement
+              Check the examination circular for reporting times.
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-900 font-bold text-xs border border-blue-200">
@@ -151,7 +139,7 @@ export const ExamScheduleView: React.FC = () => {
           <div className="py-12 text-center text-slate-400 text-xs">
             <Info className="w-8 h-8 mx-auto mb-2 text-slate-300" />
             <p className="font-semibold text-slate-700">
-              Timetable for this semester is under preparation
+              No exam dates published for this selection.
             </p>
             <p>
               Please check the examination circulars board for recent updates.
@@ -212,27 +200,10 @@ export const ExamScheduleView: React.FC = () => {
           </div>
         )}
 
-        {/* General Exam Guidelines */}
-        <div className="mt-6 p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs space-y-2">
-          <h4 className="font-bold text-amber-900 flex items-center gap-1.5">
-            <Info className="w-4 h-4 text-amber-700" />
-            <span>Essential Candidate Instructions:</span>
-          </h4>
-          <ul className="list-disc list-inside space-y-1 text-amber-800 leading-relaxed">
-            <li>
-              Candidates must occupy their allotted seats 15 minutes prior to
-              start time.
-            </li>
-            <li>
-              Possession of smartwatches, scientific programmable calculators,
-              or phones is strictly penalized.
-            </li>
-            <li>
-              Admit cards and student photo ID cards must remain placed on the
-              examination desk throughout.
-            </li>
-          </ul>
-        </div>
+        {instructions.length > 0 && <div className="mt-6 p-4 rounded-2xl bg-amber-50 text-xs">
+          <h4 className="font-bold">Exam instructions</h4>
+          <ul className="list-disc list-inside">{instructions.map(s => <li key={s}>{s}</li>)}</ul>
+        </div>}
       </div>
     </div>
   );

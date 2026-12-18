@@ -151,3 +151,41 @@ it("blocks summaries of another department private notice", async () => {
     .send({ noticeId: n.id, language: "hi" })
     .expect(403);
 });
+it("restricts timetable analysis to college admins and validates the AI rows", async () => {
+  const generate = vi.fn(async () => JSON.stringify({
+    entries: [{
+      day: "Monday", subjectName: "Database Systems", subjectCode: "BCA-501",
+      facultyName: "Dr. Test", room: "Lab 1", building: "Block A",
+      startTime: "09:00", endTime: "10:00", type: "Lecture",
+    }],
+  }));
+  mountAI(f.server, { generate });
+  const app = f.server.finish();
+  const input = {
+    text: "Monday, Database Systems, BCA-501, Dr. Test, 09:00, 10:00, Lab 1",
+    departmentCode: "CCET", semester: 5, section: "A",
+  };
+  await request(app).post("/api/ai/timetable").send(input).expect(401);
+  await request(app)
+    .post("/api/ai/timetable")
+    .auth(f.token(f.student), { type: "bearer" })
+    .send(input)
+    .expect(403);
+  const result = await request(app)
+    .post("/api/ai/timetable")
+    .auth(f.token(f.admin), { type: "bearer" })
+    .send(input)
+    .expect(200);
+  expect(result.body.entries[0]).toMatchObject({ day: "Monday", startTime: "09:00", subjectCode: "BCA-501" });
+  expect(generate).toHaveBeenCalledOnce();
+});
+
+it("rejects malformed timetable AI output without applying data", async () => {
+  mountAI(f.server, { generate: async () => JSON.stringify({ entries: [{ day: "Monday", subjectName: "Bad", startTime: "9 AM", endTime: "12" }] }) });
+  const result = await request(f.server.finish())
+    .post("/api/ai/timetable")
+    .auth(f.token(f.admin), { type: "bearer" })
+    .send({ text: "Some timetable content at least twenty chars", departmentCode: "CCET", semester: 5, section: "A" })
+    .expect(503);
+  expect(result.body.error).not.toContain("key");
+});

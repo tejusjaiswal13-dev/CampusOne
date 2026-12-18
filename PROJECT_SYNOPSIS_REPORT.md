@@ -19,19 +19,19 @@ UI, contexts, API access, validation, permissions, database and AI adapters are 
 ## Authentication and authorization
 Online sign-in requires email and password. Short-lived signed JWTs use the Authorization header; server-side session records support logout/revocation. The server rechecks active account status and the current database role. Input schemas reject unsupported fields. Login is rate limited.
 
-Students can self-register. Faculty applications remain pending until an authorized administrator approves them. Department and college administrator accounts cannot be self-created. Only the college administrator assigns roles and edits the academic calendar. Department administrators moderate their own department. Faculty submissions require approval. Student feeds include approved college and own-department content. Event registration is student-only and uses a SQLite transaction to prevent last-seat overbooking.
+Public self-registration is disabled for all roles. The backend permits review of existing pending faculty accounts. Department and college administrator accounts cannot be self-created. Only the college administrator assigns roles and edits the academic calendar. Department administrators moderate their own department. Faculty submissions require approval. Student feeds include approved college and own-department content. Event registration is student-only and uses a SQLite transaction to prevent last-seat overbooking.
 
 Tokens are stored in sessionStorage for the current client session, not a secure hardware keystore. Production requires HTTPS, a controlled origin allowlist and appropriate device/session hardening. Password reset, email verification and college SSO are future work.
 
 ## Modules
-The existing home, notices, events, exams, career, calendar, bookmarks, department, profile and role-specific administration screens remain. API-backed changes persist in SQLite. Faculty circulars can be submitted and moderated; bookmarks belong to the authenticated user; notification read state is per user. Some management operations are API-only rather than having dedicated forms. Live attendance is not collected. Timetable views remain clearly labelled sample schedules, with no AI extraction claim.
+The existing home, notices, events, exams, career, calendar, bookmarks, department, profile and role-specific administration screens remain. API-backed changes persist in SQLite. Faculty circulars can be submitted and moderated; bookmarks belong to the authenticated user; notification read state is per user. Some management operations are API-only rather than having dedicated forms. Live attendance is not collected. Connected timetable views use reviewed SQLite schedules. Administrators can transcribe a PNG or JPEG through the server provider, correct the text, review differences and approve the replacement. Structured text also works without AI. Offline schedules use samples.
 
 With VITE_DEMO_MODE enabled, an unreachable backend can activate isolated localStorage demonstration data with a visible badge. This is not an offline synchronization queue: demo changes are never replayed into the backend. Failed online writes are reported rather than silently treated as successful. The evaluator role switcher is confined to demo mode.
 
 ## Grounded AI
 Authenticated server endpoints support campus questions, editable circular drafts and notice summaries/translation. Provider adapters support OpenAI, Gemini and Claude. API keys remain server-side. Retrieval ranks only eligible records, selects a small context, and checks returned citations against that context. User identity records are not sent to the model. No relevant context results in an explicit unknown answer. Obvious injection patterns are quarantined, but prompt safeguards are not a proof against every adversarial input or hallucination.
 
-The assistant falls back to the existing keyword guide with a visible Basic mode label when the provider is unavailable. Drafts are never automatically published. The user chose mocked-provider verification; no live model quality, latency or billing evaluation has been performed. See AI_DESIGN.md for ten evaluation examples and limitations.
+The assistant falls back to the existing keyword guide with a visible Basic mode label when the provider is unavailable. Drafts are never automatically published. The assistant suite used provider doubles. A separate live OCR test recovered a subject code from one synthetic PNG. General accuracy, latency and billing were not benchmarked. See AI_DESIGN.md for ten evaluation examples and limitations.
 
 ## Android and notifications
 Application ID: com.ips.campusone. Backup is disabled. Native sharing and opt-in local notification scheduling are wired. Reminders cover the currently loaded deadline/approval records; they do not provide remote push or guaranteed background refresh. Debug-only cleartext configuration supports a local emulator API. Release configuration should use HTTPS and a private signing keystore outside the repository. See docs/ANDROID.md for exact commands.
@@ -40,7 +40,7 @@ Application ID: com.ips.campusone. Backup is disabled. Native sharing and opt-in
 Each implementation phase ran build, lint and tests before its commit. The test suite covers storage behavior, role/department isolation, approval transitions, faculty application status, token errors, forbidden actions, seat allocation, route guards and mocked AI behavior. See docs/VERIFICATION.md for actual command results and delivery limitations. Tests are not evidence of institutional deployment or exhaustive security certification.
 
 ## Limitations and future work
-Deploy and monitor the API with TLS, backups and production credentials; configure and evaluate a live AI provider; verify the APK on physical devices; sign and distribute a release; add password recovery/SSO; normalize content relationships further; paginate bootstrap data; implement verified timetable imports and real attendance. Web Push, RFID attendance and measured 2G/3G performance are future work, not implemented achievements. Capacitor remains a hybrid platform.
+Deploy and monitor the API with TLS, backups and production credentials; configure and evaluate a live AI provider; verify the APK on physical devices; sign and distribute a release; add password recovery/SSO; normalize content relationships further; paginate bootstrap data; extend timetable validation to room and instructor conflicts across groups and add verified attendance records. Web Push, RFID attendance and measured 2G/3G performance are future work, not implemented achievements. Capacitor remains a hybrid platform.
 
 ## Data-quality note
 The seeded demo student Aarav Sharma uses a distinct sample roll number (IPS2023-BCA-017) and must not be represented as a verified student identity.
@@ -50,7 +50,7 @@ Follow README.md for environment setup and demo credentials. Start the API with 
 
 ## System Design Diagrams
 
-The following five figures document the implemented data model and system flows. Figure 1 is the complete master ER view of all 16 implemented SQLite tables. Solid connectors indicate the four physical SQL foreign keys; the relationship register lists the JSON/application references separately. Content attributes shown inside the content-table cards are payload fields, not independent SQL columns.
+The following five figures document the implemented data model and system flows. Figure 1 covers the earlier 16-table schema. The current database also stores timetables and timetable_imports. Solid connectors indicate the four physical SQL foreign keys; the relationship register lists the JSON/application references separately. Content attributes shown inside the content-table cards are payload fields, not independent SQL columns.
 
 ### Master Entity Relationship Diagram
 
