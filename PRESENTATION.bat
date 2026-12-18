@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 if not exist dist-android.local\index.html (
-  echo Build the presentation first using docs\PRESENTATION.md
+  echo Build the presentation first using docs\guides\PRESENTATION.md
   pause
   exit /b 1
 )

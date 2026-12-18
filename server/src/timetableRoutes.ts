@@ -8,7 +8,7 @@ import {
   scheduleIssues,
   normaliseName,
 } from "./ai/timetable";
-import { courseMatches } from "../../src/services/academics";
+import { courseMatches } from "../../src/services/timetable/academics";
 import * as schema from "./schemas";
 import type {
   FacultyClassAssignment,

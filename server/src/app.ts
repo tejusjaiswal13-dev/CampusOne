@@ -1,4 +1,4 @@
-import { courseMatches } from "../../src/services/academics";
+import { courseMatches } from "../../src/services/timetable/academics";
 import express, {
   type Request,
   type Response,

@@ -1,4 +1,4 @@
-import { localSlots } from "../services/localTimetable";
+import { localSlots } from "../services/timetable/localTimetable";
 import { useMemo, useEffect, useState, useCallback } from "react";
 import { useAuth } from "../context/AuthState";
 import {

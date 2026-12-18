@@ -20,7 +20,7 @@ import {
 } from "../types";
 import { useAuth } from "./AuthState";
 
-import { courseMatches } from "../services/academics";
+import { courseMatches } from "../services/timetable/academics";
 import { AppContext, type TeachingGroup } from "./AppState";
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({

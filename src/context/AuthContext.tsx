@@ -6,7 +6,7 @@ import {
   hasToken,
   setToken,
 } from "../services/api";
-import { AuthService } from "../services/authService";
+import { AuthService } from "../services/access/authService";
 import { clearReminders } from "../services/nativeService";
 import { StorageService } from "../services/storageService";
 import type { User, UserRole } from "../types";

@@ -2,7 +2,7 @@ import { AlertTriangle, CheckCircle2, FileUp, XCircle } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
-import { approveLocal, previewLocal } from "../../services/localTimetable";
+import { approveLocal, previewLocal } from "../../services/timetable/localTimetable";
 import { api } from "../../services/api";
 import type { TimetableImport, TimetableSlot } from "../../types";
 
@@ -124,7 +124,7 @@ export const TimetableImportPanel: React.FC = () => {
       if (file.type === "image/png" || file.type === "image/jpeg") {
         if (local) {
           setProgress("Starting offline text recognition…");
-          const { readLocalImage } = await import("../../services/localOcr");
+          const { readLocalImage } = await import("../../services/timetable/localOcr");
           setRawText(await readLocalImage(file, setProgress));
           setNote("Image read on device. Check every field and correct any errors before analysis.");
           return;

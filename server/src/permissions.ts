@@ -1,4 +1,4 @@
-import { courseMatches } from "../../src/services/academics";
+import { courseMatches } from "../../src/services/timetable/academics";
 import type {
   Department,
   User,

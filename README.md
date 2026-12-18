@@ -2,6 +2,10 @@
 
 **One Platform, Entire Campus** — BCA minor project for the Institute of Professional Studies, University of Allahabad. Existing React mobile design retained; Android packaging uses Capacitor's WebView, not React Native.
 
+## Start here
+
+Open [CampusOne.code-workspace](CampusOne.code-workspace) in VS Code. Use the [project map](PROJECT_MAP.md) to find each feature and the [offline presentation guide](docs/guides/PRESENTATION.md) to rehearse.
+
 ## Run locally
 
 Requirements: Node 22.12+ (CI uses Node 22), npm, Java 21 and Android SDK for APKs. SQLite uses better-sqlite3 native bindings; npm may need compiler tools if no prebuilt binary is available for your platform.
@@ -30,7 +34,7 @@ npm run lint
 npm test
 ```
 
-Build type-checks frontend and server and produces `dist/`. Lint fails on any warning. Tests run the original Node storage tests, then Vitest/React Testing Library/Supertest tests. CI runs install, lint, build and test. See [current QA record](docs/QA-DEC14.md) for actual results and limits.
+Build type-checks frontend and server and produces `dist/`. Lint fails on any warning. Tests run the original Node storage tests, then Vitest/React Testing Library/Supertest tests. CI runs install, lint, build and test. See [current QA record](docs/reports/QA-DEC14.md) for actual results and limits.
 
 ## Sample sign-ins
 
@@ -65,23 +69,23 @@ UI → Auth/App contexts → `src/services/api.ts` → Express validation/RBAC �
 
 ## AI and timetable mapping
 
-Set AI_PROVIDER, AI_MODEL and AI_API_KEY in the server .env for PNG/JPEG transcription. Review and correct the extracted text before analysing and approving the proposed timetable. The approved version, assignments and notifications persist in SQLite. See [the faculty demo](docs/DEMO.md).
+Set AI_PROVIDER, AI_MODEL and AI_API_KEY in the server .env for PNG/JPEG transcription. Review and correct the extracted text before analysing and approving the proposed timetable. The approved version, assignments and notifications persist in SQLite. See [the faculty demo](docs/guides/DEMO.md).
 
-The campus assistant retrieves permitted records, ranks up to eight, and validates citations. It supports English/Hindi, source navigation, retry states and a labelled Basic-mode fallback. Staff can generate editable circular drafts and summarize notices; nothing generated is published automatically. See [AI design and evaluation](docs/AI_DESIGN.md).
+The campus assistant retrieves permitted records, ranks up to eight, and validates citations. It supports English/Hindi, source navigation, retry states and a labelled Basic-mode fallback. Staff can generate editable circular drafts and summarize notices; nothing generated is published automatically. See [AI design and evaluation](docs/design/AI_DESIGN.md).
 
 ## Android
 
-See [Android build and signing](docs/ANDROID.md). Debug output: `android/app/build/outputs/apk/debug/app-debug.apk`. Native notice sharing is wired. Opt-in local reminders are configured from the notification center; they are device-scheduled reminders based on currently loaded records, not server push. Reconfigure after new content arrives. Haptics/keyboard dependencies were removed. Native runtime behaviour requires device testing.
+See [Android build and signing](docs/guides/ANDROID.md). Debug output: `android/app/build/outputs/apk/debug/app-debug.apk`. Native notice sharing is wired. Opt-in local reminders are configured from the notification center; they are device-scheduled reminders based on currently loaded records, not server push. Reconfigure after new content arrives. Haptics/keyboard dependencies were removed. Native runtime behaviour requires device testing.
 
 ## Documentation and screenshots
 
-- [Architecture](docs/ARCHITECTURE.md) · [ER diagram](docs/ER.md) · [API](docs/API.md)
-- [Five-minute demonstration](docs/DEMO.md) · [Project synopsis](PROJECT_SYNOPSIS_REPORT.md)
-- Screenshots placeholder: capture the final password login, home, submission and approval screens on your evaluation device. Existing design is preserved.
+- [Architecture](docs/design/ARCHITECTURE.md) · [ER diagram](docs/design/ER.md) · [API](docs/design/API.md)
+- [Five-minute demonstration](docs/guides/DEMO.md) · [Project synopsis](docs/reports/PROJECT_SYNOPSIS_REPORT.md)
+- [Mobile screenshots](docs/screenshots/mobile) · [Presentation screenshots](docs/screenshots/ppt)
 
 ## Honest limitations
 
 Seed records are synthetic. Physical-device runtime, push delivery and public hosting remain unverified. Enrollment and attendance must be supplied by the institution.
 
-MIT licensed. See AUDIT.md for the original measured baseline.
+MIT licensed. See [the audit](docs/reports/AUDIT.md) for the original measured baseline.
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../../services/api";
-import type { AIAnswer } from "../../services/aiService";
+import type { AIAnswer } from "../../services/assistant/aiService";
 export function NoticeSummary({ noticeId }: { noticeId: string }) {
   const [result, setResult] = useState<AIAnswer | null>(null);
   const [busy, setBusy] = useState(false);

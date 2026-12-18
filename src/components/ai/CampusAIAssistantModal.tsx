@@ -6,7 +6,7 @@ import {
   askCampus,
   type AIAnswer,
   type AISource,
-} from "../../services/aiService";
+} from "../../services/assistant/aiService";
 interface Message {
   id: string;
   text: string;

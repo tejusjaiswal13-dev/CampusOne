@@ -2,8 +2,8 @@ import { z } from "zod";
 import { HttpError } from "../app";
 import type { AIProvider } from "./provider";
 import type { TimetableSlot } from "../../../src/types";
-import { TYPES, resolveDay, normaliseTime, slotId, parseTimetableText, type ParseResult } from "../../../src/services/timetableCore";
-export * from "../../../src/services/timetableCore";
+import { TYPES, resolveDay, normaliseTime, slotId, parseTimetableText, type ParseResult } from "../../../src/services/timetable/timetableCore";
+export * from "../../../src/services/timetable/timetableCore";
 
 const text = z.string().trim().min(1).max(200);
 const modelRow = z

@@ -1,1 +1,0 @@
-Timetable image transcription runs on the authenticated server for HOD and College Admin accounts. A user can correct the transcription before analysis. The API stores a pending import and applies approved changes to the timetable, faculty assignments and notifications in SQLite. See DEMO.md and RELEASE.md for supported formats and exercised workflows.

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { canAccessTab } from "../../services/routeAccess";
+import { canAccessTab } from "../../services/access/routeAccess";
 import type { UserRole } from "../../types";
 export function RoleGuard({
   role,

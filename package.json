@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && tsc -p server/tsconfig.json && vite build",
     "lint": "oxlint --max-warnings 0",
-    "test": "node --test tests/*.test.cjs && vitest run",
+    "test": "node --test tests/client/*.test.cjs && vitest run",
     "preview": "vite preview",
     "server": "tsx server/src/index.ts"
   },
