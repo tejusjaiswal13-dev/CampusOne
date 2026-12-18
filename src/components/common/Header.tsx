@@ -2,6 +2,8 @@ import { ArrowUpRight, Bell, GraduationCap, Search } from "lucide-react";
 import { useApp } from "../../context/AppState";
 import { useAuth } from "../../context/AuthState";
 
+const assistantName = "Teju";
+
 export const Header = () => {
   const { mode, reconnect, currentUser } = useAuth();
   const {
@@ -44,11 +46,12 @@ export const Header = () => {
       <div className="co-header-actions">
         {currentUser && (
           <button
-            aria-label="Open Campus Assistant"
+            aria-label={`Open Campus Assistant · ${assistantName}`}
             className="co-icon-button"
+            style={{ minWidth: 40, fontSize: 13, fontWeight: 600 }}
             onClick={() => setIsAIAssistantOpen(true)}
           >
-            AI
+            {assistantName}
           </button>
         )}
         {mode === "demo" && import.meta.env.VITE_LOCAL_PRESENTATION !== "true" && (
